@@ -31,6 +31,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.google.services)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -86,6 +88,12 @@ dependencies {
     // Firebase (App Check is mandatory for Firebase AI Logic)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.appcheck)
+    // Firebase AI Logic hybrid inference (Gemini Nano on-device + Gemini in the cloud)
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.ai.ondevice)
+    ksp(libs.firebase.ai.ksp.processor)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(projects.features.scan.domain)
     debugImplementation(libs.firebase.appcheck.debug)
     releaseImplementation(libs.firebase.appcheck.playintegrity)
 

@@ -113,6 +113,7 @@ private object AppConfig {
         subclass(AppScreens.Welcome::class)
         subclass(AppScreens.Splash::class)
         subclass(AppScreens.Onboarding::class)
+        subclass(AppScreens.Scan::class)
         subclass(AppScreens.Purchases::class)
     }
 

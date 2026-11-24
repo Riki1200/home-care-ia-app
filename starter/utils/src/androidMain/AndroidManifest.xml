@@ -24,7 +24,7 @@
             android:exported="false"
             tools:node="merge">
             <meta-data
-                android:name="com.kmpstarter.utils.StarterApplicationProvider"
+                android:name="com.homecare.app.utils.StarterApplicationProvider"
                 android:value="androidx.startup" />
         </provider>
 

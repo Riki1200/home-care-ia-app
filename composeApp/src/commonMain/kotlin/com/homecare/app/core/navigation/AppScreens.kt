@@ -31,6 +31,9 @@ sealed class AppScreens : NavKey {
     data object Onboarding : AppScreens()
 
     @Serializable
+    data object Scan : AppScreens()
+
+    @Serializable
     data class Purchases(val onNavigate: (StarterNavigator) -> Unit = { it.navigateUp() }) :
         AppScreens()
 }

@@ -24,6 +24,7 @@ import com.homecare.app.feature_navigation.StarterNavigator
 import com.homecare.app.feature_navigation.di.navigationCoreModule
 import com.homecare.app.feature_purchases_presentation.ui.screens.PurchasesScreen
 import com.homecare.app.core.ui.screens.WelcomeScreen
+import com.homecare.app.feature_scan_presentation.scan.ScanScreen
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -51,7 +52,7 @@ val appNavigationModule = module {
         SplashScreen(
             onNavigate = {
                 navigator.popAndNavigate(
-                    route = AppScreens.Welcome
+                    route = AppScreens.Scan
                 )
             },
             onNavigateToOnboarding = {
@@ -66,10 +67,14 @@ val appNavigationModule = module {
         OnboardingV1Screen(
             onNavigate = {
                 navigator.popAndNavigate(
-                    route = AppScreens.Welcome
+                    route = AppScreens.Scan
                 )
             }
         )
+    }
+
+    navigation<AppScreens.Scan> {
+        ScanScreen()
     }
 
     navigation<AppScreens.Purchases> { route ->

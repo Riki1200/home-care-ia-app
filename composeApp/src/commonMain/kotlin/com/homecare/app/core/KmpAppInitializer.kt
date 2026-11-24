@@ -16,7 +16,6 @@
 package com.homecare.app.core
 
 import androidx.compose.runtime.Stable
-import com.homecare.app.feature_purchases_domain.logics.PurchasesLogics
 import com.homecare.app.utils.logging.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,9 +38,7 @@ annotation class AppInitializerDsl
  */
 @Stable
 @AppInitializerDsl
-internal class KmpAppInitializer(
-    private val purchasesLogics: PurchasesLogics,
-) {
+internal class KmpAppInitializer {
 
     companion object {
         private const val TAG = "KmpAppInitializer"
@@ -77,7 +74,7 @@ internal class KmpAppInitializer(
      */
     private fun onNonAuthSessionStarted() {
         Log.d(TAG, "onNonAuthSessionStarted: Initializing non-auth dependencies...")
-        getProducts()
+        // Home Care has no paywall: store products are not fetched.
     }
 
     /**
@@ -107,44 +104,9 @@ internal class KmpAppInitializer(
             TAG,
             "onAuthSessionStarted: User session detected. Synchronizing auth-related tasks..."
         )
-        signInUserToPurchases()
     }
 
-    /**
-     * Pre-fetches store products and caches them in the backend.
-     * This ensures that when the user opens the Paywall, the products load instantly.
-     */
-    private fun getProducts() {
-        Log.d(TAG, "getProducts: Fetching store products to warm up cache...")
-        scope.launch {
-            purchasesLogics
-                .getProducts()
-                .onSuccess { products ->
-                    Log.i(
-                        TAG,
-                        "getProducts: Successfully fetched and cached ${products.size} products."
-                    )
-                }
-                .onFailure { err ->
-                    Log.e(
-                        TAG,
-                        "getProducts: Failed to fetch products during startup. Error: ${err.message}",
-                        err
-                    )
-                }
-        }
-    }
 
-    /**
-     * Synchronizes the authenticated user's ID with the billing provider.
-     */
-    private fun signInUserToPurchases() {
-        Log.d(TAG, "signInUserToPurchases: Linking user identity with billing backend...")
-        /* TODO: scope.launch {
-                purchasesLogics.signInToPurchase(userId = userId)
-           }
-        */
-    }
 }
 
 

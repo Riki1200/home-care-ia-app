@@ -16,16 +16,11 @@
 package com.homecare.app.core
 
 import com.homecare.app.core.platform.platform
-import com.homecare.app.feature_analytics_data.MixPanelAnalyticsScope
-import com.homecare.app.feature_analytics_data.getProvider
-import com.homecare.app.feature_analytics_data.initMixPanel
+import com.homecare.app.feature_analytics_domain.MockStarterStarterAnalyticsProvider
 import com.homecare.app.feature_analytics_domain.initAnalytics
-import com.homecare.app.feature_purchases_data.initRevenueCat
 import com.homecare.app.feature_remote_config_domain.RemoteConfig
 import com.homecare.app.utils.logging.StarterLogger
-import com.homecare.app.utils.starter.AndroidOnlyStarterApi
 import com.homecare.app.core.di.initKoin
-import com.revenuecat.purchases.kmp.LogLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -60,32 +55,17 @@ fun initKmpApp(
     // 2. Feature-Specific Initialization (YOU CAN INIT OTHER STUFF HERE)
     // Configures platform-specific billing and remote toggle logic.
     initLogger()
-    initRevenueCat(
-        apiKey = AppConstants.REVENUE_CAT_API_KEY,
-    ) {
-        logLevel = if (platform.debug) LogLevel.DEBUG else LogLevel.ERROR
-    }
+    // Home Care has no in-app purchases: RevenueCat (from the template) is not initialized.
     initAppAnalytics()
     initRemoteConfig()
 }
 
-@OptIn(AndroidOnlyStarterApi::class)
 private fun initAppAnalytics() {
-    /*initialize all providers before calling initAnalytics{}*/
-    initMixPanel(
-        apiKey = AppConstants.MIXPANEL_API_TOKEN
-    ) {
-        logging = platform.debug
-    }
-
-    /*registering all providers*/
+    // No third-party analytics (privacy): events are only logged locally in debug builds.
     initAnalytics {
-        enableInstallAttribution = true
+        // Install attribution is Android-only and not needed.
         providers(
-            MixPanelAnalyticsScope.getProvider(),
-            // Add More Providers like:
-            // MockStarterAnalyticsProvider.create(),
-            // FirebaseAnalyticsScope.getProvider(),
+            MockStarterStarterAnalyticsProvider.create(),
         )
     }
 }

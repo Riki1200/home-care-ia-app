@@ -47,6 +47,7 @@ google-services = "4.5.0"
 firebase-ai = "18.2.0"
 firebase-ai-ondevice = "16.0.0-beta08"
 firebase-appcheck-debug = "20.1.0"
+firebase-ai-ksp-processor = "17.0.0"
 
 # Networking
 ktor = "3.5.1"
@@ -88,7 +89,7 @@ clikt = "5.1.0"
 accompanist-system-ui-controller = "0.36.0"
 
 swift-klib = "0.6.4"
-spm-kmp = "1.9.4"
+spm-kmp = "1.9.7"
 
 # notifications
 alarmee = "2.7.0"
@@ -148,6 +149,7 @@ gitlive-firebase-analytics = { module = "dev.gitlive:firebase-analytics", versio
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-ai = { module = "com.google.firebase:firebase-ai", version.ref = "firebase-ai" }
 firebase-ai-ondevice = { module = "com.google.firebase:firebase-ai-ondevice", version.ref = "firebase-ai-ondevice" }
+firebase-ai-ksp-processor = { module = "com.google.firebase:firebase-ai-ksp-processor", version.ref = "firebase-ai-ksp-processor" }
 firebase-appcheck = { module = "com.google.firebase:firebase-appcheck" }
 firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug", version.ref = "firebase-appcheck-debug" }
 firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }

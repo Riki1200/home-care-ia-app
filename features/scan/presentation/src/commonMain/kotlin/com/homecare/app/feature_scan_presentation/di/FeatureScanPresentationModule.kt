@@ -15,8 +15,10 @@
 
 package com.homecare.app.feature_scan_presentation.di
 
+import com.homecare.app.feature_scan_presentation.scan.ScanViewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val featureScanPresentationModule = module {
-    // define your deps
+    viewModelOf(::ScanViewModel)
 }

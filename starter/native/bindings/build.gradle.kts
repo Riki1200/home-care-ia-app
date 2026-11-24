@@ -48,6 +48,8 @@ kotlin {
         iosSimulatorArm64()
     ).forEach { target ->
         target.swiftPackageConfig(cinteropName = "interop") {
+            // Xcode 27 supports iOS 15+; Home Care targets iOS 17.
+            minIos = "17.0"
         }
     }
 
