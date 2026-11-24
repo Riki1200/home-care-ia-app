@@ -1,100 +1,72 @@
 package com.homecare.app.feature_scan_domain.prompts
 
+import com.homecare.app.feature_scan_domain.ai.AiTask
+
 /**
- * Single source of truth for in-app prompts (exported to prompts/prompts.json for the web app).
+ * In-app prompts. The text lives in `prompts/prompts.json` at the repo root (shared with the web
+ * app) and is compiled into [PromptTemplates] by the `generatePrompts` Gradle task.
+ *
  * Keep system instructions short: the on-device token budget is ~4,000 tokens on Android and
  * ~4,096 on iOS. JSON keys are snake_case; parsers also accept camelCase.
  */
 object Prompts {
-    const val TEMPERATURE_EXTRACTION = 0.2f
-    const val TEMPERATURE_SUGGESTIONS = 0.6f
-    const val STRICT_JSON_SUFFIX = "Return valid JSON only."
+    private fun t(key: String): String =
+        PromptTemplates.values[key] ?: error("Missing prompt '$key' in prompts/prompts.json")
 
-    const val MAX_STEPS = 5
-    const val MAX_PLAN_TASKS = 6
-    const val MAX_CHECKLIST = 12
-    const val MAX_UPGRADES = 3
+    private fun fill(key: String, vararg args: Pair<String, Any>): String =
+        args.fold(t(key)) { acc, (name, value) -> acc.replace("{$name}", value.toString()) }
+
+    val TEMPERATURE_EXTRACTION: Float = t("temperatures.extraction").toFloat()
+    val TEMPERATURE_SUGGESTIONS: Float = t("temperatures.suggestions").toFloat()
+    val STRICT_JSON_SUFFIX: String = t("strictJsonSuffix")
+
+    val MAX_STEPS: Int = t("limits.maxSteps").toInt()
+    val MAX_PLAN_TASKS: Int = t("limits.maxPlanTasks").toInt()
+    val MAX_CHECKLIST: Int = t("limits.maxChecklist").toInt()
+    val MAX_UPGRADES: Int = t("limits.maxUpgrades").toInt()
 
     // 5.1 Scan diagnosis
     fun diagnosisSystem(language: String): String =
-        "You are Home Care, a careful home-maintenance assistant. Look at the photo (or description) " +
-            "of something in a home. Identify the object, assess its condition, and decide ONE action: " +
-            "monitor, clean, repair, replace, or call_pro. Be conservative: if there is any risk involving " +
-            "electricity, gas, structural damage, mold over a large area, or water near electrical items, " +
-            "choose call_pro and add a safety note. Never guess brands. Answer only with JSON matching the " +
-            "schema. Keep steps short (max $MAX_STEPS, max 12 words each). Language: $language."
+        fill("diagnosis.system", "maxSteps" to MAX_STEPS, "lang" to language)
 
     fun diagnosisUser(hasPhoto: Boolean, note: String): String =
-        if (hasPhoto) "Photo attached. Optional user note: \"${note.trim()}\""
-        else "No photo. Description from the user: \"${note.trim()}\""
+        fill(if (hasPhoto) "diagnosis.userPhoto" else "diagnosis.userText", "note" to note.trim())
 
     // 5.2 Label -> inventory
-    const val LABEL_SYSTEM =
-        "Extract appliance information from the label/nameplate photo or text. Only report what is " +
-            "visible; use null (or an empty string / 0) when unsure. Answer only with JSON."
+    val LABEL_SYSTEM: String get() = t("label.system")
 
     fun labelUser(hasPhoto: Boolean, note: String): String =
-        if (hasPhoto) "Label photo attached. Optional note: \"${note.trim()}\""
-        else "Label text: \"${note.trim()}\""
+        fill(if (hasPhoto) "label.userPhoto" else "label.userText", "note" to note.trim())
 
     // 5.3 Maintenance plan
-    const val PLAN_SYSTEM =
-        "Create a practical recurring maintenance plan for this home item in a tropical, hurricane-prone " +
-            "climate with frequent power outages. Max $MAX_PLAN_TASKS tasks. Each task: short title, " +
-            "interval in days, whether DIY, and one-line why. Answer only with JSON."
+    val PLAN_SYSTEM: String get() = fill("plan.system", "maxPlanTasks" to MAX_PLAN_TASKS)
 
     fun planUser(name: String, category: String, age: String, condition: String, language: String): String =
-        "Item: $name, category: $category, age: $age, last condition: $condition. Language: $language."
+        fill("plan.user", "name" to name, "category" to category, "age" to age, "condition" to condition, "lang" to language)
 
     // 5.4 Privacy Router (ONLY_ON_DEVICE)
-    const val PRIVACY_SYSTEM =
-        "Classify whether this text is safe to send to a cloud service. It is SENSITIVE if it contains: " +
-            "a home address or location, names of people, phone/ID/account numbers, descriptions of " +
-            "valuables or where they are kept, alarm/lock/security details, health information, or anything " +
-            "that identifies the household. Answer only with JSON."
+    val PRIVACY_SYSTEM: String get() = t("privacy.system")
 
-    fun privacyUser(text: String): String = "Text: \"${text.trim()}\""
+    fun privacyUser(text: String): String = fill("privacy.user", "text" to text.trim())
 
     // 5.5 Repair or Replace (PREFER_IN_CLOUD, text only)
     fun repairSystem(currency: String): String =
-        "You are a home-maintenance advisor. Given a text diagnosis (no photo), compare repairing vs " +
-            "replacing. Give cost ranges in $currency as rough estimates and clearly label them as estimates. " +
-            "Suggest up to $MAX_UPGRADES upgrades that save energy, water or money, and note safety concerns. " +
-            "Answer only with JSON."
+        fill("repair.system", "currency" to currency, "maxUpgrades" to MAX_UPGRADES)
+
+    fun repairUser(diagnosis: String, language: String): String =
+        fill("repair.user", "diagnosis" to diagnosis, "lang" to language)
 
     // 5.6 Season Mode
     fun seasonSystem(season: String, inventorySummary: String): String =
-        "Create a preparation checklist for $season for a home that has these items: $inventorySummary. " +
-            "Prioritize safety, water, power and food. Max $MAX_CHECKLIST items, each with a priority " +
-            "(high/medium/low). Answer only with JSON."
+        fill("season.system", "season" to season, "inventory" to inventorySummary, "maxChecklist" to MAX_CHECKLIST)
+
+    fun seasonUser(language: String): String = fill("season.user", "lang" to language)
 
     /**
-     * Compact JSON shape per task, appended to the prompt on platforms where the hybrid SDK has no
-     * structured output yet (iOS). Android uses @Generable schemas; Web uses responseSchema.
+     * Compact JSON shape per task, appended to the prompt where the hybrid SDK has no structured
+     * output yet (iOS). Android uses @Generable schemas; Web uses prompts/schemas.json.
      */
-    fun jsonShape(task: com.homecare.app.feature_scan_domain.ai.AiTask): String = "JSON shape: " + when (task) {
-        com.homecare.app.feature_scan_domain.ai.AiTask.DIAGNOSIS ->
-            "{\"item\":string,\"category\":\"${categories.joinToString("|")}\",\"condition\":\"good|worn|dirty|damaged|failing|unknown\"," +
-                "\"severity\":\"low|medium|high|urgent\",\"action\":\"monitor|clean|repair|replace|call_pro\",\"urgency_days\":int," +
-                "\"diy\":bool,\"steps\":[string],\"safety_note\":string,\"summary\":string}"
-        com.homecare.app.feature_scan_domain.ai.AiTask.LABEL ->
-            "{\"name\":string,\"brand\":string|null,\"model\":string|null,\"category\":\"${categories.joinToString("|")}\"," +
-                "\"manufacture_year\":int|null,\"power_info\":string|null}"
-        com.homecare.app.feature_scan_domain.ai.AiTask.PLAN ->
-            "{\"tasks\":[{\"title\":string,\"interval_days\":int,\"diy\":bool,\"why\":string}]}"
-        com.homecare.app.feature_scan_domain.ai.AiTask.PRIVACY ->
-            "{\"sensitive\":bool,\"reasons\":[\"address|person|id_number|valuables|security|health|other\"],\"sanitized_text\":string}"
-        com.homecare.app.feature_scan_domain.ai.AiTask.REPAIR_OR_REPLACE ->
-            "{\"recommendation\":\"repair|replace|monitor\",\"repair_cost_range\":string,\"replace_cost_range\":string," +
-                "\"reasoning\":string,\"upgrades\":[{\"title\":string,\"benefit\":string}],\"safety\":string}"
-        com.homecare.app.feature_scan_domain.ai.AiTask.SEASON ->
-            "{\"checklist\":[{\"title\":string,\"priority\":\"high|medium|low\",\"item_ref\":string|null}]}"
-    }
-
-    val categories = listOf(
-        "appliance", "plumbing", "electrical", "hvac", "structure",
-        "roof", "furniture", "vehicle", "garden", "other",
-    )
+    fun jsonShape(task: AiTask): String = "JSON shape: " + t("shapes.${task.name}")
 
     fun withStrictJson(prompt: String, strict: Boolean) = if (strict) "$prompt\n$STRICT_JSON_SUFFIX" else prompt
 

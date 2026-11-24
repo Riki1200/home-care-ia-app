@@ -1,0 +1,99 @@
+{
+  "_comment": "JSON Schemas for structured output (web: responseJsonSchema in the cloud, responseConstraint on-device). Android uses equivalent @Generable classes; iOS uses prompts.json shapes. Keep flat and small.",
+  "DIAGNOSIS": {
+    "type": "object",
+    "properties": {
+      "item": { "type": "string" },
+      "category": { "type": "string", "enum": ["appliance", "plumbing", "electrical", "hvac", "structure", "roof", "furniture", "vehicle", "garden", "other"] },
+      "condition": { "type": "string", "enum": ["good", "worn", "dirty", "damaged", "failing", "unknown"] },
+      "severity": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+      "action": { "type": "string", "enum": ["monitor", "clean", "repair", "replace", "call_pro"] },
+      "urgency_days": { "type": "integer" },
+      "diy": { "type": "boolean" },
+      "steps": { "type": "array", "items": { "type": "string" }, "maxItems": 5 },
+      "safety_note": { "type": "string" },
+      "summary": { "type": "string" }
+    },
+    "required": ["item", "category", "condition", "severity", "action", "urgency_days", "diy", "steps", "safety_note", "summary"]
+  },
+  "LABEL": {
+    "type": "object",
+    "properties": {
+      "name": { "type": "string" },
+      "brand": { "type": ["string", "null"] },
+      "model": { "type": ["string", "null"] },
+      "category": { "type": "string", "enum": ["appliance", "plumbing", "electrical", "hvac", "structure", "roof", "furniture", "vehicle", "garden", "other"] },
+      "manufacture_year": { "type": ["integer", "null"] },
+      "power_info": { "type": ["string", "null"] }
+    },
+    "required": ["name", "brand", "model", "category", "manufacture_year", "power_info"]
+  },
+  "PLAN": {
+    "type": "object",
+    "properties": {
+      "tasks": {
+        "type": "array",
+        "maxItems": 6,
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "interval_days": { "type": "integer" },
+            "diy": { "type": "boolean" },
+            "why": { "type": "string" }
+          },
+          "required": ["title", "interval_days", "diy", "why"]
+        }
+      }
+    },
+    "required": ["tasks"]
+  },
+  "PRIVACY": {
+    "type": "object",
+    "properties": {
+      "sensitive": { "type": "boolean" },
+      "reasons": { "type": "array", "items": { "type": "string", "enum": ["address", "person", "id_number", "valuables", "security", "health", "other"] } },
+      "sanitized_text": { "type": "string" }
+    },
+    "required": ["sensitive", "reasons", "sanitized_text"]
+  },
+  "REPAIR_OR_REPLACE": {
+    "type": "object",
+    "properties": {
+      "recommendation": { "type": "string", "enum": ["repair", "replace", "monitor"] },
+      "repair_cost_range": { "type": "string" },
+      "replace_cost_range": { "type": "string" },
+      "reasoning": { "type": "string" },
+      "upgrades": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "object",
+          "properties": { "title": { "type": "string" }, "benefit": { "type": "string" } },
+          "required": ["title", "benefit"]
+        }
+      },
+      "safety": { "type": "string" }
+    },
+    "required": ["recommendation", "repair_cost_range", "replace_cost_range", "reasoning", "upgrades", "safety"]
+  },
+  "SEASON": {
+    "type": "object",
+    "properties": {
+      "checklist": {
+        "type": "array",
+        "maxItems": 12,
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+            "item_ref": { "type": ["string", "null"] }
+          },
+          "required": ["title", "priority", "item_ref"]
+        }
+      }
+    },
+    "required": ["checklist"]
+  }
+}

@@ -43,11 +43,11 @@ repair-vs-replace cost estimates, upgrade ideas and season checklists.
 
 | Feature | What it does | Inference mode | Android | iOS | Web |
 |---|---|---|:-:|:-:|:-:|
-| **Scan** | Photo or description → item, condition, severity, one action (monitor / clean / repair / replace / call a pro), urgency, DIY steps, safety note | `PREFER_ON_DEVICE`; photos use `ONLY_ON_DEVICE` | ✅ | ✅ | ⏳ |
-| **Home inventory** | Label/nameplate photo or text → brand, model, category, year, power info, with a review step | `PREFER_ON_DEVICE` | ✅ | ✅ | ⏳ |
-| **Maintenance plan** | Up to 6 recurring tasks per item for a tropical, hurricane-prone climate with frequent outages | `PREFER_ON_DEVICE` | ✅ | ✅ | ⏳ |
-| **Tasks** | Due dates, overdue/today/soon status, done (recurring tasks roll over), snooze | local | ✅ | ✅ | ⏳ |
-| **Privacy Router** | On-device check for addresses, names, ID numbers, valuables, security or health details before any text goes to the cloud; offers a redacted version | `ONLY_ON_DEVICE` | ✅ | ✅ | ⏳ |
+| **Scan** | Photo or description → item, condition, severity, one action (monitor / clean / repair / replace / call a pro), urgency, DIY steps, safety note | `PREFER_ON_DEVICE`; photos use `ONLY_ON_DEVICE` | ✅ | ✅ | ✅ |
+| **Home inventory** | Label/nameplate photo or text → brand, model, category, year, power info, with a review step | `PREFER_ON_DEVICE` | ✅ | ✅ | ✅ |
+| **Maintenance plan** | Up to 6 recurring tasks per item for a tropical, hurricane-prone climate with frequent outages | `PREFER_ON_DEVICE` | ✅ | ✅ | ✅ |
+| **Tasks** | Due dates, overdue/today/soon status, done (recurring tasks roll over), snooze | local | ✅ | ✅ | ✅ |
+| **Privacy Router** | On-device check for addresses, names, ID numbers, valuables, security or health details before any text goes to the cloud; offers a redacted version | `ONLY_ON_DEVICE` | ✅ | ✅ | ✅ |
 | **Repair or Replace?** | Cost ranges (clearly labeled estimates), recommendation, up to 3 upgrades, safety notes; text only | `PREFER_IN_CLOUD` | ⏳ | ⏳ | ⏳ |
 | **Season Mode** | Hurricane, rainy season and power-outage checklists personalized from the inventory | `PREFER_IN_CLOUD` | ⏳ | ⏳ | ⏳ |
 
@@ -64,10 +64,10 @@ Gemini through the Gemini Developer API backend (default `gemini-3.5-flash-lite`
 | **On-device model** | Gemini Nano (AICore / ML Kit Prompt API) | Apple Foundation Models (Apple Intelligence) | Gemini Nano in Chrome (Prompt API) |
 | **SDK** | `firebase-ai` 18.2.0 + `firebase-ai-ondevice` 16.0.0-beta08 | `FirebaseAILogic` ≥ 12.13 (SPM) | `firebase/ai` (JS SDK) |
 | **Modes** | `OnDeviceConfig(mode = InferenceMode.…)` | `.hybridModel(primary:secondary:)`, `.systemModel()`, `.geminiModel(name:)` | `getGenerativeModel(ai, { mode: InferenceMode.… })` |
-| **Structured output** | `@Generable` schemas + KSP → `generateObject()` | JSON shape in the prompt (hybrid structured output isn't public on iOS yet) | `responseSchema` / `responseConstraint` |
+| **Structured output** | `@Generable` schemas + KSP → `generateObject()` | JSON shape in the prompt (hybrid structured output isn't public on iOS yet) | Same JSON Schema as `responseJsonSchema` (cloud) and `responseConstraint` (on-device) |
 | **Photos** | One `Bitmap`, on-device | Apple Vision turns the photo into text on the device; the model only sees text | Inline JPEG/PNG |
 | **Which model answered** | `response.inferenceSource` | `rawResponse.modelVersion` | `response.inferenceSource` |
-| **Implementation** | [`AndroidAiEngine.kt`](androidApp/src/main/java/com/homecare/app/androidapp/ai/AndroidAiEngine.kt) | [`SwiftAiEngine.swift`](iosApp/iosApp/SwiftAiEngine.swift) | `web/src/ai/` (in progress) |
+| **Implementation** | [`AndroidAiEngine.kt`](androidApp/src/main/java/com/homecare/app/androidapp/ai/AndroidAiEngine.kt) | [`SwiftAiEngine.swift`](iosApp/iosApp/SwiftAiEngine.swift) | [`webAiEngine.ts`](web/src/ai/webAiEngine.ts) |
 
 Each feature picks its mode in shared code:
 
@@ -143,7 +143,8 @@ flowchart LR
 
     AE -- implements AiEngine --> DOM
     SE -- IosAiBridge → IosAiEngine --> DOM
-    WE -. same prompts .-> DOM
+    P[["prompts/prompts.json<br/>prompts/schemas.json"]] -. generated into .-> DOM
+    P -. imported by .-> WE
     AE & SE & WE --> FB[("Firebase AI Logic<br/>+ App Check")]
 ```
 
@@ -165,8 +166,27 @@ features/
 starter/               Shared KMP utilities and UI kit (from the template)
 iosApp/                Xcode project: SwiftUI host, SwiftAiEngine, App Check setup
 web/                   React + Vite + TypeScript + Tailwind app (Firebase Hosting)
+  src/ai/              webAiEngine.ts (firebase/ai hybrid), shared types
+  src/domain/          TypeScript port of the shared rules: StructuredAi, Privacy Router,
+                       CloudGate, scheduler, demo home
+  src/store/           Local-first store (localStorage, text only)
+  src/pages/           Onboarding, Scan, My Home, Tasks, Seasons, Settings
+prompts/               prompts.json (templates, limits, JSON shapes) and schemas.json
+                       (JSON Schemas): the single source of truth for every platform
 firebase.json          Hosting configuration (serves web/dist)
 ```
+
+### One set of prompts for every platform
+
+Prompt templates, limits and JSON shapes live in [`prompts/prompts.json`](prompts/prompts.json);
+JSON Schemas live in [`prompts/schemas.json`](prompts/schemas.json).
+
+- **Kotlin (Android + iOS):** the `generatePrompts` Gradle task in `features/scan/domain` turns
+  `prompts.json` into `PromptTemplates.kt` at build time. `Prompts.kt` fills the placeholders.
+- **Web:** imports both files directly (`web/src/domain/prompts.ts`, `web/src/ai/webAiEngine.ts`).
+- **Android structured output** needs compile-time `@Generable` classes
+  ([`Schemas.kt`](androidApp/src/main/java/com/homecare/app/androidapp/ai/Schemas.kt)), which mirror
+  `schemas.json`.
 
 ### Why the AI engine is injected
 
@@ -251,7 +271,12 @@ npm run deploy     # build + firebase deploy --only hosting
 
 On-device inference needs desktop Chrome 139 or newer with
 `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` set to **Enabled**. Without it, the
-app falls back to the cloud model.
+app falls back to the cloud model (text only, with consent). The onboarding and the Scan screen
+show the model status, the flag instructions and a **Download on-device model** button with
+progress (`initializeDeviceModel()` runs after the click, as Chrome requires).
+
+Without `web/.env.local` the app still runs: inventory, tasks and the demo home work, and a
+banner explains that AI calls need Firebase.
 
 ## App Check
 

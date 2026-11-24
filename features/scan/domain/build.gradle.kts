@@ -84,3 +84,46 @@ kotlin {
     }
 
 }
+
+// ---------------------------------------------------------------------------------------------
+// Prompts: prompts/prompts.json (repo root) is the single source of truth, shared with the web
+// app. This task turns it into a Kotlin map at build time.
+// ---------------------------------------------------------------------------------------------
+val promptsJson = rootProject.file("prompts/prompts.json")
+val generatedPromptsDir = layout.buildDirectory.dir("generated/prompts/commonMain/kotlin")
+
+val generatePrompts by tasks.registering {
+    description = "Generates PromptTemplates.kt from prompts/prompts.json"
+    inputs.file(promptsJson)
+    outputs.dir(generatedPromptsDir)
+    doLast {
+        val flat = linkedMapOf<String, String>()
+        fun walk(prefix: String, value: Any?) {
+            if (value is Map<*, *>) {
+                value.forEach { (k, v) -> walk(if (prefix.isEmpty()) "$k" else "$prefix.$k", v) }
+            } else if (!prefix.startsWith("_")) {
+                flat[prefix] = value.toString()
+            }
+        }
+        walk("", groovy.json.JsonSlurper().parse(promptsJson))
+        fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n")
+        val out = generatedPromptsDir.get()
+            .file("com/homecare/app/feature_scan_domain/prompts/PromptTemplates.kt").asFile
+        out.parentFile.mkdirs()
+        out.writeText(buildString {
+            appendLine("// GENERATED from prompts/prompts.json by :features:scan:domain:generatePrompts. Do not edit.")
+            appendLine("package com.homecare.app.feature_scan_domain.prompts")
+            appendLine()
+            appendLine("internal object PromptTemplates {")
+            appendLine("    val values: Map<String, String> = mapOf(")
+            flat.forEach { (k, v) -> appendLine("        \"${esc(k)}\" to \"${esc(v)}\",") }
+            appendLine("    )")
+            appendLine("}")
+        })
+    }
+}
+
+kotlin.sourceSets.named("commonMain") {
+    kotlin.srcDir(generatePrompts)
+}
+
