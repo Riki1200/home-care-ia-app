@@ -1,10 +1,8 @@
 package com.homecare.app.feature_scan_domain.logics
 
-import com.homecare.app.feature_scan_domain.ai.AiEngine
-import com.homecare.app.feature_scan_domain.ai.AiError
-import com.homecare.app.feature_scan_domain.ai.DiagnoseRequest
-import com.homecare.app.feature_scan_domain.debug.AiDebugEntry
-import com.homecare.app.feature_scan_domain.debug.AiDebugLog
+import com.homecare.app.feature_scan_domain.ai.AiMode
+import com.homecare.app.feature_scan_domain.ai.AiRequest
+import com.homecare.app.feature_scan_domain.ai.AiTask
 import com.homecare.app.feature_scan_domain.model.AiResult
 import com.homecare.app.feature_scan_domain.model.CareAction
 import com.homecare.app.feature_scan_domain.model.Diagnosis
@@ -13,58 +11,44 @@ import com.homecare.app.feature_scan_domain.model.ItemCondition
 import com.homecare.app.feature_scan_domain.model.Severity
 import com.homecare.app.feature_scan_domain.model.wireOf
 import com.homecare.app.feature_scan_domain.prompts.Prompts
-import kotlinx.serialization.SerialName
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNames
 
 /**
- * Runs a diagnosis, validates the JSON against the schema, retries once with
- * "Return valid JSON only." and logs source + latency.
+ * Scan diagnosis (PREFER_ON_DEVICE).
+ * Privacy: a photo uses ONLY_ON_DEVICE unless [allowPhotoToCloud]; [textCloudConsent] must be
+ * true for a text-only request to be allowed to fall back to the cloud (see PrivacyRouter).
  */
-class DiagnoseLogic(
-    private val engine: AiEngine,
-    private val debugLog: AiDebugLog,
-) {
+class DiagnoseLogic(private val ai: StructuredAi) {
+
     suspend operator fun invoke(
         image: ByteArray?,
         note: String,
         languageCode: String,
         allowPhotoToCloud: Boolean,
+        textCloudConsent: Boolean,
     ): Result<AiResult<Diagnosis>> {
-        val language = Prompts.languageName(languageCode)
-        var lastError: Throwable? = null
-        for (attempt in 0..1) {
-            val request = DiagnoseRequest(
-                image = image,
-                note = note,
-                language = language,
-                allowPhotoToCloud = allowPhotoToCloud,
-                strictJson = attempt > 0,
-            )
-            val result = runCatching { engine.diagnose(request) }
-            val raw = result.getOrElse { err ->
-                debugLog.add(AiDebugEntry(FEATURE, null, 0, err.message ?: "error"))
-                // Only invalid JSON is retried here; availability/quota errors are final.
-                if (err is AiError.InvalidResponse) {
-                    lastError = err; continue
-                }
-                return Result.failure(err)
-            }
-            val parsed = parse(raw.value)
-            if (parsed != null) {
-                debugLog.add(AiDebugEntry(FEATURE, raw.source, raw.latencyMs, "ok"))
-                return Result.success(AiResult(parsed, raw.source, raw.latencyMs))
-            }
-            debugLog.add(AiDebugEntry(FEATURE, raw.source, raw.latencyMs, "invalid JSON"))
-            lastError = AiError.InvalidResponse(raw.value)
+        val mode = when {
+            image != null && !allowPhotoToCloud -> AiMode.ONLY_ON_DEVICE
+            image == null && !textCloudConsent -> AiMode.ONLY_ON_DEVICE
+            else -> AiMode.PREFER_ON_DEVICE
         }
-        return Result.failure(lastError ?: AiError.Failure("Unknown error"))
+        val request = AiRequest(
+            task = AiTask.DIAGNOSIS,
+            system = Prompts.diagnosisSystem(Prompts.languageName(languageCode)),
+            prompt = Prompts.diagnosisUser(image != null, note),
+            image = image,
+            mode = mode,
+            temperature = Prompts.TEMPERATURE_EXTRACTION,
+        )
+        return ai.run(FEATURE, request, ::parse)
     }
 
-    internal fun parse(raw: String): Diagnosis? = runCatching {
-        val dto = json.decodeFromString<DiagnosisJson>(raw.stripCodeFence())
+    internal fun parse(raw: String): Diagnosis? {
+        val dto = StructuredAi.json.decodeFromString<DiagnosisJson>(raw)
         if (dto.item.isBlank()) return null
-        Diagnosis(
+        return Diagnosis(
             item = dto.item.trim(),
             category = wireOf(dto.category, ItemCategory.OTHER),
             condition = wireOf(dto.condition, ItemCondition.UNKNOWN),
@@ -76,8 +60,9 @@ class DiagnoseLogic(
             safetyNote = dto.safetyNote.trim(),
             summary = dto.summary.trim(),
         )
-    }.getOrNull()
+    }
 
+    @OptIn(ExperimentalSerializationApi::class)
     @Serializable
     private data class DiagnosisJson(
         val item: String = "",
@@ -85,18 +70,14 @@ class DiagnoseLogic(
         val condition: String? = null,
         val severity: String? = null,
         val action: String? = null,
-        @SerialName("urgency_days") val urgencyDays: Int = 30,
+        @JsonNames("urgency_days", "urgencyDays") val urgencyDays: Int = 30,
         val diy: Boolean = false,
         val steps: List<String> = emptyList(),
-        @SerialName("safety_note") val safetyNote: String = "",
+        @JsonNames("safety_note", "safetyNote") val safetyNote: String = "",
         val summary: String = "",
     )
 
-    private fun String.stripCodeFence(): String =
-        trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
-
     companion object {
         const val FEATURE = "scan"
-        private val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
     }
 }

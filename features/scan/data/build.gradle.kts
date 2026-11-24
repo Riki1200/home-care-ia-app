@@ -59,7 +59,8 @@ kotlin {
                 implementation(libs.kotlin.stdlib)
                 implementation(projects.features.core.data)
                 api(projects.features.scan.domain)
-                // add more deps
+                implementation(projects.features.database)
+                implementation(libs.room.runtime)
             }
         }
 

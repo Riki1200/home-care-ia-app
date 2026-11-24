@@ -15,8 +15,10 @@
 
 package com.homecare.app.feature_scan_data.di
 
+import com.homecare.app.feature_scan_data.repository.RoomHomeRepository
+import com.homecare.app.feature_scan_domain.repository.HomeRepository
 import org.koin.dsl.module
 
 val featureScanDataModule = module {
-    // define your deps
+    single<HomeRepository> { RoomHomeRepository(get()) }
 }

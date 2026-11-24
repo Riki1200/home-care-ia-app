@@ -29,7 +29,7 @@ fun ModelStatusBanner(
         OnDeviceStatus.DOWNLOADING -> "Downloading the on-device AI model…"
         OnDeviceStatus.UNAVAILABLE ->
             "On-device AI isn't available on this device. Photos still stay on your device: " +
-                "describe the problem in text, or allow this photo to be analyzed in the cloud."
+                "describe the problem in text (with your OK, text can use the cloud model)."
     }
     Column(
         modifier = modifier

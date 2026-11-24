@@ -22,8 +22,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homecare.app.feature_scan_presentation.components.ConsentDialog
 import com.homecare.app.feature_scan_presentation.components.DebugPanel
 import com.homecare.app.feature_scan_presentation.components.DiagnosisCard
 import com.homecare.app.feature_scan_presentation.components.HomeCareColors
@@ -103,23 +104,6 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit) {
             minLines = 2,
         )
 
-        if (state.photo != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Allow this photo to go to the cloud", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        "Off by default. Only used if on-device AI is unavailable.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = state.allowPhotoToCloud,
-                    onCheckedChange = { onAction(ScanAction.AllowPhotoToCloudChanged(it)) },
-                )
-            }
-        }
-
         Button(
             onClick = { onAction(ScanAction.Analyze) },
             enabled = state.canAnalyze,
@@ -135,8 +119,30 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit) {
             }
         }
 
-        state.error?.let { ErrorCard(it, onDismiss = { onAction(ScanAction.DismissError) }) }
-        state.result?.let { DiagnosisCard(it) }
+        state.error?.let { ErrorCard(it, onDismiss = { onAction(ScanAction.DismissMessage) }) }
+        state.info?.let { InfoCard(it, onDismiss = { onAction(ScanAction.DismissMessage) }) }
+        state.result?.let { result ->
+            DiagnosisCard(result)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { onAction(ScanAction.AddToTasks) },
+                    enabled = !state.addedTask,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) { Text(if (state.addedTask) "✓ Task added" else "Add to tasks") }
+                OutlinedButton(
+                    onClick = { onAction(ScanAction.SaveItem) },
+                    enabled = !state.savedItem,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) { Text(if (state.savedItem) "✓ Item saved" else "Save item") }
+            }
+        }
+        state.consent?.let { verdict ->
+            ConsentDialog(
+                verdict = verdict,
+                onSend = { onAction(ScanAction.ConsentSend(it)) },
+                onKeepOnDevice = { onAction(ScanAction.ConsentKeepOnDevice) },
+            )
+        }
         if (state.showDebug) DebugPanel(state.debugEntries)
     }
 }
@@ -170,11 +176,27 @@ private fun PhotoBox(photo: ByteArray?, pickerSupported: Boolean, onPick: () -> 
 }
 
 @Composable
+private fun InfoCard(text: String, onDismiss: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+    ) {
+        Text(text)
+        TextButton(onClick = onDismiss) { Text("OK") }
+    }
+}
+
+@Composable
 private fun ErrorCard(error: ScanError, onDismiss: () -> Unit) {
     val text = when (error) {
-        ScanError.ON_DEVICE_UNAVAILABLE ->
-            "🔒 Kept on device: on-device AI isn't available, and your photo is not sent to the cloud. " +
-                "Describe the problem in text (and remove the photo), or allow this photo to go to the cloud."
+        ScanError.PHOTO_NEEDS_ON_DEVICE ->
+            "🔒 Kept on device: on-device AI isn't available, and your photo is never sent to the cloud. " +
+                "Remove the photo and describe the problem in text, or allow photos to the cloud in Settings."
+        ScanError.ON_DEVICE_ONLY ->
+            "On-device AI isn't available and Settings are set to \"On-device only\". " +
+                "Change the AI preference in Settings to use the cloud."
         ScanError.BUSY -> "The on-device AI is busy. Please try again in a few seconds."
         ScanError.INVALID_RESPONSE -> "The AI couldn't produce a valid answer. Please try again."
         ScanError.GENERIC -> "Something went wrong. Check your connection and try again."

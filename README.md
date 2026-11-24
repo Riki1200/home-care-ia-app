@@ -1,7 +1,7 @@
 # 🏠 Home Care — your home's private AI caretaker
 
 > Built for the Firebase **#BuildHybridAI** hackathon (2026).
-> Status: 🚧 work in progress (Milestone 1 — project setup).
+> Status: 🚧 work in progress — Android: Scan, Inventory, Tasks and Privacy Router done; iOS and Web in progress.
 
 Snap a photo of anything in your home (an AC filter, inverter batteries, a pipe, the roof) and get an
 instant, **private, on-device** diagnosis and care plan. It works offline, which matters because
@@ -15,10 +15,10 @@ consent**, for deeper analysis like repair-vs-replace cost estimates, upgrade id
 
 | Feature | Inference mode | Status |
 |---|---|---|
-| Scan (photo → diagnosis) | `PREFER_ON_DEVICE` (photo never sent to cloud by default) | ⏳ |
-| Home inventory (label → item) | `PREFER_ON_DEVICE` | ⏳ |
-| Maintenance plan | `PREFER_ON_DEVICE` | ⏳ |
-| Privacy Router | `ONLY_ON_DEVICE` | ⏳ |
+| Scan (photo → diagnosis) | `PREFER_ON_DEVICE` (photo uses `ONLY_ON_DEVICE` unless photos-to-cloud is enabled) | ✅ Android |
+| Home inventory (label → item) | `PREFER_ON_DEVICE` | ✅ Android |
+| Maintenance plan + recurring tasks | `PREFER_ON_DEVICE` | ✅ Android |
+| Privacy Router (+ consent before any cloud call) | `ONLY_ON_DEVICE` | ✅ Android |
 | Repair or Replace? | `PREFER_IN_CLOUD` (text only) | ⏳ |
 | Season Mode | `PREFER_IN_CLOUD` | ⏳ |
 
@@ -38,7 +38,8 @@ Every result shows which model answered: 🔒 On-device or ☁️ Cloud.
 androidApp/        Android entry point (App Check installer per build type)
 composeApp/        Compose Multiplatform shared UI (Android + iOS)
 features/          Feature modules, each split into data / domain / presentation
-  scan/            Home Care feature module
+  scan/            Home Care feature module (domain: models, prompts, AiEngine, Privacy
+                   Router, scheduling · data: Room repository · presentation: all screens)
   core/ database/ locale/ navigation/ notifications/ remote_config/ resources/
 starter/           Shared KMP utilities and UI kit (from the KMP Starter Template)
 iosApp/            Xcode project (SwiftUI host for Compose; Swift AI engine)

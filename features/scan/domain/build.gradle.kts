@@ -58,6 +58,14 @@ kotlin {
             dependencies {
                 implementation(libs.kotlin.stdlib)
                 api(projects.features.core.domain)
+                api(libs.kotlinx.datetime)
+            }
+        }
+
+        commonTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutines.test)
             }
         }
 

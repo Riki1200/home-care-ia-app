@@ -19,12 +19,13 @@ import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.homecare.app.feature_scan_domain.ai.AiEngine
 import com.homecare.app.feature_scan_domain.ai.AiError
-import com.homecare.app.feature_scan_domain.ai.DiagnoseRequest
+import com.homecare.app.feature_scan_domain.ai.AiMode
+import com.homecare.app.feature_scan_domain.ai.AiRequest
+import com.homecare.app.feature_scan_domain.ai.AiTask
 import com.homecare.app.feature_scan_domain.ai.DownloadProgress
 import com.homecare.app.feature_scan_domain.ai.OnDeviceStatus
 import com.homecare.app.feature_scan_domain.model.AiResult
 import com.homecare.app.feature_scan_domain.model.AiSource
-import com.homecare.app.feature_scan_domain.prompts.Prompts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -32,9 +33,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
+import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.GenerateContentResponse
+import com.google.firebase.ai.type.JsonSchema
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
 import kotlin.time.TimeSource
 
 /**
@@ -101,42 +104,61 @@ class AndroidAiEngine(
             .catch { emit(DownloadProgress.Failed(it.message ?: "Download failed")) }
     }
 
-    override suspend fun diagnose(request: DiagnoseRequest): AiResult<String> =
+    override suspend fun generate(request: AiRequest): AiResult<String> =
         withContext(Dispatchers.IO) {
-            val bitmap = request.image?.let { decodeScaled(it) }
-            val photoMustStayOnDevice = bitmap != null && !request.allowPhotoToCloud
-            if (photoMustStayOnDevice && onDeviceStatus() != OnDeviceStatus.AVAILABLE) {
+            val mode = request.mode.toInferenceMode()
+            if (mode == InferenceMode.ONLY_ON_DEVICE && onDeviceStatus() != OnDeviceStatus.AVAILABLE) {
                 throw AiError.OnDeviceUnavailable()
             }
-            val mode = if (photoMustStayOnDevice) InferenceMode.ONLY_ON_DEVICE else InferenceMode.PREFER_ON_DEVICE
-            val model = model(mode, Prompts.TEMPERATURE_EXTRACTION)
-            // Single-turn prompt; the system instruction is inlined to work on-device too.
+            val bitmap = request.image?.let { decodeScaled(it) }
+            val model = model(mode, request.temperature)
+            // Single-turn prompt; the system instruction is inlined so it also works on-device.
             val prompt = content {
                 bitmap?.let { image(it) }
-                text(
-                    Prompts.diagnosisSystem(request.language) + "\n\n" +
-                        Prompts.diagnosisUser(bitmap != null, request.note, request.strictJson),
-                )
+                text(request.system + "\n\n" + request.prompt)
             }
             val started = TimeSource.Monotonic.markNow()
-            val response = withBusyBackoff {
+            val (json, response) = withBusyBackoff {
                 try {
-                    model.generateObject(DiagnosisSchema.firebaseAISchema(), prompt)
+                    when (request.task) {
+                        AiTask.DIAGNOSIS -> generate(model, DiagnosisSchema.firebaseAISchema(), prompt, DiagnosisSchema.serializer())
+                        AiTask.LABEL -> generate(model, LabelSchema.firebaseAISchema(), prompt, LabelSchema.serializer())
+                        AiTask.PLAN -> generate(model, PlanSchema.firebaseAISchema(), prompt, PlanSchema.serializer())
+                        AiTask.PRIVACY -> generate(model, PrivacySchema.firebaseAISchema(), prompt, PrivacySchema.serializer())
+                        AiTask.REPAIR_OR_REPLACE -> generate(model, RepairSchema.firebaseAISchema(), prompt, RepairSchema.serializer())
+                        AiTask.SEASON -> generate(model, SeasonSchema.firebaseAISchema(), prompt, SeasonSchema.serializer())
+                    }
                 } catch (e: FirebaseAIOnDeviceNotAvailableException) {
                     throw AiError.OnDeviceUnavailable(e)
                 } catch (e: SerializationException) {
                     throw AiError.InvalidResponse(e.message)
                 }
             }
-            val latency = started.elapsedNow().inWholeMilliseconds
-            val dto = runCatching { response.getObject() }.getOrNull()
-                ?: throw AiError.InvalidResponse(response.response.text)
             AiResult(
-                value = dto.toJson(),
-                source = response.response.inferenceSource.toAiSource(mode),
-                latencyMs = latency,
+                value = json,
+                source = response.inferenceSource.toAiSource(mode),
+                latencyMs = started.elapsedNow().inWholeMilliseconds,
             )
         }
+
+    private suspend fun <T : Any> generate(
+        model: GenerativeModel,
+        schema: JsonSchema<T>,
+        prompt: Content,
+        serializer: KSerializer<T>,
+    ): Pair<String, GenerateContentResponse> {
+        val response = model.generateObject(schema, prompt)
+        val obj = runCatching { response.getObject() }.getOrNull()
+            ?: throw AiError.InvalidResponse(response.response.text)
+        return json.encodeToString(serializer, obj) to response.response
+    }
+
+    private fun AiMode.toInferenceMode() = when (this) {
+        AiMode.PREFER_ON_DEVICE -> InferenceMode.PREFER_ON_DEVICE
+        AiMode.ONLY_ON_DEVICE -> InferenceMode.ONLY_ON_DEVICE
+        AiMode.PREFER_IN_CLOUD -> InferenceMode.PREFER_IN_CLOUD
+        AiMode.ONLY_IN_CLOUD -> InferenceMode.ONLY_IN_CLOUD
+    }
 
     /** AICore enforces a per-app quota and returns BUSY: retry with exponential backoff. */
     private suspend fun <T> withBusyBackoff(block: suspend () -> T): T {
@@ -172,19 +194,6 @@ class AndroidAiEngine(
         else -> if (mode == InferenceMode.ONLY_ON_DEVICE) AiSource.ON_DEVICE else AiSource.CLOUD
     }
 
-    private fun DiagnosisSchema.toJson(): String = buildJsonObject {
-        put("item", item)
-        put("category", category)
-        put("condition", condition)
-        put("severity", severity)
-        put("action", action)
-        put("urgency_days", urgencyDays)
-        put("diy", diy)
-        putJsonArray("steps") { steps.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
-        put("safety_note", safetyNote)
-        put("summary", summary)
-    }.toString()
-
     /** Gemini Nano takes ONE Bitmap; downscale to keep memory and tokens low. */
     private fun decodeScaled(bytes: ByteArray): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -200,5 +209,6 @@ class AndroidAiEngine(
         const val DEFAULT_CLOUD_MODEL = "gemini-3.5-flash-lite"
         private const val ON_DEVICE_MAX_OUTPUT_TOKENS = 384
         private const val MAX_IMAGE_SIDE = 768
+        private val json = Json { encodeDefaults = true }
     }
 }
