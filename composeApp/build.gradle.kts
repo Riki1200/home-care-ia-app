@@ -73,10 +73,16 @@ kotlin {
             implementation(projects.starter.ui.components)
             implementation(projects.starter.ui.layouts)
             // analytics
+            implementation(projects.features.analytics.data)
+            implementation(projects.features.analytics.domain)
             // purchases
+            implementation(projects.features.purchases.data)
+            implementation(projects.features.purchases.domain)
+            implementation(projects.features.purchases.presentation)
             // notifications
             implementation(projects.features.notifications.core)
             implementation(projects.features.notifications.local)
+            implementation(projects.features.notifications.push)
             // Navigation
             implementation(projects.features.navigation)
             // remote config

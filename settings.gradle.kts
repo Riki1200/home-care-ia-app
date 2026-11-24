@@ -62,13 +62,13 @@ include(":features:remote_config:presentation")
 include(":features:resources")
 include(":features:notifications:core")
 include(":features:notifications:local")
-
-
-
+include(":features:notifications:push")
+include(":features:analytics:domain")
+include(":features:analytics:data")
 include(":features:database")
-
-
-
+include(":features:purchases:data")
+include(":features:purchases:domain")
+include(":features:purchases:presentation")
 /*Your Feature*/
 
 
@@ -79,7 +79,7 @@ include(":features:locale")
 
 
 
-
+include(":features:analytics:data-firebase")
 
 include(":features:scan:presentation")
 include(":features:scan:domain")

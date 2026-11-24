@@ -17,12 +17,18 @@ package com.homecare.app.core.di
 
 import com.homecare.app.core.datastore.di.dataStoreModule
 import com.homecare.app.core.events.di.eventsModule
+import com.homecare.app.feature_analytics_data.di.analyticsDataModule
+import com.homecare.app.feature_analytics_domain.di.analyticsDomainModule
 import com.homecare.app.feature_core_data.di.coreDataModule
 import com.homecare.app.feature_core_domain.di.coreDomainModule
 import com.homecare.app.feature_core_presentation.di.corePresentationModule
 import com.homecare.app.feature_database.di.databaseModule
 import com.homecare.app.feature_notifications_core.notificationsCoreModule
 import com.homecare.app.feature_notifications_local.notificationsLocalModule
+import com.homecare.app.feature_notifications_push.notificationsPushModule
+import com.homecare.app.feature_purchases_data.di.purchasesDataModule
+import com.homecare.app.feature_purchases_domain.di.purchasesDomainModule
+import com.homecare.app.feature_purchases_presentation.di.purchasesPresentationModule
 import com.homecare.app.feature_remote_config_data.di.remoteConfigDataModule
 import com.homecare.app.feature_remote_config_domain.di.remoteConfigDomainModule
 import com.homecare.app.feature_scan_data.di.featureScanDataModule
@@ -48,9 +54,12 @@ private val starterModules = module {
         /*Feature: Database*/
         databaseModule,
         /*Feature: Purchases*/
-
+        purchasesDataModule,
+        purchasesDomainModule,
+        purchasesPresentationModule,
         /*Feature: Analytics*/
-
+        analyticsDomainModule,
+        analyticsDataModule,
         /*Feature: Navigation*/
         appNavigationModule,
         /*Feature: RemoteConfig*/
@@ -59,7 +68,7 @@ private val starterModules = module {
         /*Feature: Notifications*/
         notificationsCoreModule,
         notificationsLocalModule,
-
+        notificationsPushModule,
     )
 }
 
