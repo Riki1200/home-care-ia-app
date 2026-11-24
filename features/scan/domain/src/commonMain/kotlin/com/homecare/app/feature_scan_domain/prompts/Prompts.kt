@@ -68,6 +68,34 @@ object Prompts {
             "Prioritize safety, water, power and food. Max $MAX_CHECKLIST items, each with a priority " +
             "(high/medium/low). Answer only with JSON."
 
+    /**
+     * Compact JSON shape per task, appended to the prompt on platforms where the hybrid SDK has no
+     * structured output yet (iOS). Android uses @Generable schemas; Web uses responseSchema.
+     */
+    fun jsonShape(task: com.homecare.app.feature_scan_domain.ai.AiTask): String = "JSON shape: " + when (task) {
+        com.homecare.app.feature_scan_domain.ai.AiTask.DIAGNOSIS ->
+            "{\"item\":string,\"category\":\"${categories.joinToString("|")}\",\"condition\":\"good|worn|dirty|damaged|failing|unknown\"," +
+                "\"severity\":\"low|medium|high|urgent\",\"action\":\"monitor|clean|repair|replace|call_pro\",\"urgency_days\":int," +
+                "\"diy\":bool,\"steps\":[string],\"safety_note\":string,\"summary\":string}"
+        com.homecare.app.feature_scan_domain.ai.AiTask.LABEL ->
+            "{\"name\":string,\"brand\":string|null,\"model\":string|null,\"category\":\"${categories.joinToString("|")}\"," +
+                "\"manufacture_year\":int|null,\"power_info\":string|null}"
+        com.homecare.app.feature_scan_domain.ai.AiTask.PLAN ->
+            "{\"tasks\":[{\"title\":string,\"interval_days\":int,\"diy\":bool,\"why\":string}]}"
+        com.homecare.app.feature_scan_domain.ai.AiTask.PRIVACY ->
+            "{\"sensitive\":bool,\"reasons\":[\"address|person|id_number|valuables|security|health|other\"],\"sanitized_text\":string}"
+        com.homecare.app.feature_scan_domain.ai.AiTask.REPAIR_OR_REPLACE ->
+            "{\"recommendation\":\"repair|replace|monitor\",\"repair_cost_range\":string,\"replace_cost_range\":string," +
+                "\"reasoning\":string,\"upgrades\":[{\"title\":string,\"benefit\":string}],\"safety\":string}"
+        com.homecare.app.feature_scan_domain.ai.AiTask.SEASON ->
+            "{\"checklist\":[{\"title\":string,\"priority\":\"high|medium|low\",\"item_ref\":string|null}]}"
+    }
+
+    val categories = listOf(
+        "appliance", "plumbing", "electrical", "hvac", "structure",
+        "roof", "furniture", "vehicle", "garden", "other",
+    )
+
     fun withStrictJson(prompt: String, strict: Boolean) = if (strict) "$prompt\n$STRICT_JSON_SUFFIX" else prompt
 
     /** Human-readable language name (models follow names better than codes). */

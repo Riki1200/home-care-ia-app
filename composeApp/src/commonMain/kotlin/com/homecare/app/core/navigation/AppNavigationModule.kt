@@ -56,8 +56,9 @@ val appNavigationModule = module {
                 )
             },
             onNavigateToOnboarding = {
+                // Template onboarding is skipped; Home Care onboarding comes in the polish milestone.
                 navigator.popAndNavigate(
-                    route = AppScreens.Onboarding
+                    route = AppScreens.Scan
                 )
             }
         )

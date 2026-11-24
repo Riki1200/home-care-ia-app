@@ -16,12 +16,23 @@
 package com.homecare.app
 
 import androidx.compose.ui.window.ComposeUIViewController
+import com.homecare.app.ai.IosAiBridge
+import com.homecare.app.ai.IosAiEngine
 import com.homecare.app.core.initKmpApp
+import com.homecare.app.feature_scan_domain.ai.AiEngine
+import org.koin.dsl.module
 
-
-fun mainViewController() = ComposeUIViewController(
+/**
+ * iOS entry point. [aiBridge] is the Swift `SwiftAiEngine` (Firebase AI Logic + Apple Vision),
+ * injected into shared code because Kotlin/Native can't call Swift-only APIs directly.
+ */
+fun mainViewController(aiBridge: IosAiBridge) = ComposeUIViewController(
     configure = {
-        initKmpApp()
+        initKmpApp(
+            koinConfig = {
+                modules(module { single<AiEngine> { IosAiEngine(aiBridge) } })
+            },
+        )
     }
 ) {
     App()
