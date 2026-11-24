@@ -1,0 +1,16 @@
+Home Care
+Copyright 2026 The Home Care authors
+
+This project's original code is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project is built on top of the KMP Starter Template by DevAtrii
+(https://github.com/DevAtrii/Kmp-Starter-Template), generated with the
+@devatrii/starter CLI v0.5.8 (template v0.6.1). Files originating from that
+template (notably everything under starter/, build-logic/, features/core/,
+features/database/, features/locale/, features/navigation/,
+features/notifications/, features/remote_config/, features/resources/, and the
+initial scaffolding of androidApp/, composeApp/ and iosApp/) remain under the
+KMP Starter Template License (KS-1.0), reproduced in
+third_party/LICENSE-KMP-STARTER.md. KS-1.0 allows using and modifying the
+template to build and distribute applications; it does not allow redistributing
+it as a template or boilerplate product.

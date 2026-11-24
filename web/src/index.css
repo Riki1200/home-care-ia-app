@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #1f6f5c;
+  --color-accent: #f2a541;
+  --color-surface: #faf8f3;
+  --color-ink: #1d2523;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}

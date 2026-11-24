@@ -1,0 +1,49 @@
+/*
+ *
+ *  *
+ *  *  * Copyright (c) 2026
+ *  *  *
+ *  *  * Author: Athar Gul
+ *  *  * GitHub: https://github.com/DevAtrii/Kmp-Starter-Template
+ *  *  * YouTube: https://www.youtube.com/@devatrii/videos
+ *  *  *
+ *  *  * All rights reserved.
+ *  *
+ *  *
+ *
+ */
+
+package com.homecare.app.feature_remote_config_presentation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
+import com.homecare.app.feature_remote_config_domain.RemoteConfigKey
+import com.homecare.app.feature_remote_config_domain.logics.GetConfigLogic
+import org.koin.compose.koinInject
+
+@Composable
+fun <T : Any> rememberRemoteConfig(key: RemoteConfigKey<T>): State<T> {
+    val getConfig: GetConfigLogic = koinInject()
+    return produceState(initialValue = key.defaultValue, key1 = key) {
+        value = getConfig(key = key)
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

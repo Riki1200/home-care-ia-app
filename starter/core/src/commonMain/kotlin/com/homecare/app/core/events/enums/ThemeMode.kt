@@ -1,0 +1,31 @@
+/*
+ *
+ *  *
+ *  *  * Copyright (c) 2026
+ *  *  *
+ *  *  * Author: Athar Gul
+ *  *  * GitHub: https://github.com/DevAtrii/Kmp-Starter-Template
+ *  *  * YouTube: https://www.youtube.com/@devatrii/videos
+ *  *  *
+ *  *  * All rights reserved.
+ *  *
+ *  *
+ *
+ */
+
+package com.homecare.app.core.events.enums;
+
+
+enum class ThemeMode(val displayName: String) {
+    LIGHT("Light"),
+    DARK("Dark"),
+    SYSTEM("System");
+
+    fun isInDarkTheme(isSystemInDarkTheme: Boolean) =
+        when (this) {
+            LIGHT -> false
+            DARK -> true
+            SYSTEM -> isSystemInDarkTheme
+        }
+}
+

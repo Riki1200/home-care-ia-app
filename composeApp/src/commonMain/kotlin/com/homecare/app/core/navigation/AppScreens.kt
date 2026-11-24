@@ -1,0 +1,36 @@
+/*
+ *
+ *  *
+ *  *  * Copyright (c) 2026
+ *  *  *
+ *  *  * Author: Athar Gul
+ *  *  * GitHub: https://github.com/DevAtrii/Kmp-Starter-Template
+ *  *  * YouTube: https://www.youtube.com/@devatrii/videos
+ *  *  *
+ *  *  * All rights reserved.
+ *  *
+ *  *
+ *
+ */
+
+package com.homecare.app.core.navigation
+
+import androidx.navigation3.runtime.NavKey
+import com.homecare.app.feature_navigation.StarterNavigator
+import kotlinx.serialization.Serializable
+
+@Serializable
+sealed class AppScreens : NavKey {
+    @Serializable
+    data object Welcome : AppScreens()
+
+    @Serializable
+    data object Splash : AppScreens()
+
+    @Serializable
+    data object Onboarding : AppScreens()
+
+    @Serializable
+    data class Purchases(val onNavigate: (StarterNavigator) -> Unit = { it.navigateUp() }) :
+        AppScreens()
+}
