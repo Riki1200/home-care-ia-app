@@ -7,25 +7,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,175 +33,190 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.homecare.app.feature_scan_presentation.components.Banner
 import com.homecare.app.feature_scan_presentation.components.ConsentDialog
 import com.homecare.app.feature_scan_presentation.components.DebugPanel
 import com.homecare.app.feature_scan_presentation.components.DiagnosisCard
-import com.homecare.app.feature_scan_presentation.components.HomeCareColors
-import com.homecare.app.feature_scan_presentation.components.ModelStatusBanner
+import com.homecare.app.feature_scan_presentation.components.ModelStatusCard
+import com.homecare.app.feature_scan_presentation.components.PrimaryButton
+import com.homecare.app.feature_scan_presentation.components.QuietButton
+import com.homecare.app.feature_scan_presentation.components.SecondaryButton
+import com.homecare.app.feature_scan_presentation.components.Section
+import com.homecare.app.feature_scan_presentation.components.Spacing
+import com.homecare.app.feature_scan_presentation.components.Tone
 import com.homecare.app.feature_scan_presentation.picker.rememberImagePicker
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.koin.compose.viewmodel.koinViewModel
 
+const val PRIVACY_PROMISE =
+    "Photos of your home never leave your device. Only anonymous text descriptions go to the cloud, and only if you allow it."
+
 @Composable
-fun ScanScreen(viewModel: ScanViewModel = koinViewModel()) {
+fun ScanScreen(contentPadding: PaddingValues = PaddingValues(), viewModel: ScanViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ScanContent(state = state, onAction = viewModel::onAction)
+    ScanContent(state, viewModel::onAction, contentPadding)
 }
 
 @Composable
-private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit) {
+private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, contentPadding: PaddingValues) {
     val picker = rememberImagePicker { onAction(ScanAction.PhotoPicked(it)) }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(contentPadding)
+            .padding(horizontal = Spacing.screen, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.section),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Scan",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = HomeCareColors.Primary,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { onAction(ScanAction.ToggleDebug) }) {
-                Text(if (state.showDebug) "Hide debug" else "Debug")
-            }
-        }
         Text(
-            "🔒 Photos of your home never leave your device. Only anonymous text descriptions go to the " +
-                "cloud, and only if you allow it.",
-            style = MaterialTheme.typography.bodyMedium,
+            "Photograph or describe anything in your home to get a diagnosis and a care plan.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        ModelStatusBanner(
+
+        ModelStatusCard(
             status = state.modelStatus,
             downloadProgress = state.downloadProgress,
             onDownload = { onAction(ScanAction.DownloadModel) },
         )
 
-        PhotoBox(
-            photo = state.photo,
-            pickerSupported = picker.isSupported,
-            onPick = picker.launch,
-            onRemove = { onAction(ScanAction.RemovePhoto) },
-        )
-
-        OutlinedTextField(
-            value = state.note,
-            onValueChange = { onAction(ScanAction.NoteChanged(it)) },
-            label = { Text(if (state.photo == null) "Describe the problem" else "Optional note") },
-            placeholder = { Text("e.g. AC drips water and smells musty") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 2,
-        )
-
-        Button(
-            onClick = { onAction(ScanAction.Analyze) },
-            enabled = state.canAnalyze,
-            colors = ButtonDefaults.buttonColors(containerColor = HomeCareColors.Primary),
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) {
-            if (state.isAnalyzing) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(12.dp))
-                Text("Analyzing…")
-            } else {
-                Text("Diagnose", style = MaterialTheme.typography.titleMedium)
-            }
-        }
-
-        state.error?.let { ErrorCard(it, onDismiss = { onAction(ScanAction.DismissMessage) }) }
-        state.info?.let { InfoCard(it, onDismiss = { onAction(ScanAction.DismissMessage) }) }
-        state.result?.let { result ->
-            DiagnosisCard(result)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = { onAction(ScanAction.AddToTasks) },
-                    enabled = !state.addedTask,
-                    modifier = Modifier.weight(1f).height(48.dp),
-                ) { Text(if (state.addedTask) "✓ Task added" else "Add to tasks") }
-                OutlinedButton(
-                    onClick = { onAction(ScanAction.SaveItem) },
-                    enabled = !state.savedItem,
-                    modifier = Modifier.weight(1f).height(48.dp),
-                ) { Text(if (state.savedItem) "✓ Item saved" else "Save item") }
-            }
-        }
-        state.consent?.let { verdict ->
-            ConsentDialog(
-                verdict = verdict,
-                onSend = { onAction(ScanAction.ConsentSend(it)) },
-                onKeepOnDevice = { onAction(ScanAction.ConsentKeepOnDevice) },
+        Section(title = "Photo", footer = "The photo is analyzed on this device and is never stored or uploaded.") {
+            PhotoArea(
+                photo = state.photo,
+                pickerSupported = picker.isSupported,
+                onPick = picker.launch,
+                onRemove = { onAction(ScanAction.RemovePhoto) },
             )
         }
+
+        Column {
+            Text(
+                if (state.photo == null) "DESCRIPTION" else "NOTE (OPTIONAL)",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            )
+            OutlinedTextField(
+                value = state.note,
+                onValueChange = { onAction(ScanAction.NoteChanged(it)) },
+                placeholder = { Text("For example: the AC drips water and smells musty") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                ),
+            )
+        }
+
+        PrimaryButton(
+            text = if (state.isAnalyzing) "Analyzing" else "Diagnose",
+            onClick = { onAction(ScanAction.Analyze) },
+            enabled = state.canAnalyze,
+            loading = state.isAnalyzing,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        state.error?.let { error ->
+            Banner(title = "Could not diagnose", text = error.message(), tone = Tone.Critical) {
+                QuietButton("Dismiss", { onAction(ScanAction.DismissMessage) })
+            }
+        }
+        state.info?.let { info ->
+            Banner(title = "Private", text = info, tone = Tone.Brand) {
+                QuietButton("Dismiss", { onAction(ScanAction.DismissMessage) })
+            }
+        }
+
+        state.result?.let { result ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DiagnosisCard(result)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SecondaryButton(
+                        text = if (state.addedTask) "Task added" else "Add to tasks",
+                        onClick = { onAction(ScanAction.AddToTasks) },
+                        enabled = !state.addedTask,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SecondaryButton(
+                        text = if (state.savedItem) "Item saved" else "Save item",
+                        onClick = { onAction(ScanAction.SaveItem) },
+                        enabled = !state.savedItem,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        Text(PRIVACY_PROMISE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.showDebug) DebugPanel(state.debugEntries)
+    }
+
+    state.consent?.let { verdict ->
+        ConsentDialog(
+            verdict = verdict,
+            onSend = { onAction(ScanAction.ConsentSend(it)) },
+            onKeepOnDevice = { onAction(ScanAction.ConsentKeepOnDevice) },
+        )
     }
 }
 
 @OptIn(ExperimentalResourceApi::class)
 @Composable
-private fun PhotoBox(photo: ByteArray?, pickerSupported: Boolean, onPick: () -> Unit, onRemove: () -> Unit) {
+private fun PhotoArea(photo: ByteArray?, pickerSupported: Boolean, onPick: () -> Unit, onRemove: () -> Unit) {
     val bitmap: ImageBitmap? = remember(photo) { photo?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, HomeCareColors.Primary.copy(alpha = 0.3f), shape)
-            .clickable(enabled = pickerSupported, onClick = onPick)
-            .semantics { contentDescription = if (photo == null) "Pick a photo to scan" else "Selected photo" },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (bitmap != null) {
-            Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.TopEnd)) { Text("Remove") }
-        } else {
-            Text(
-                text = if (pickerSupported) "📷  Tap to pick a photo" else "Photo scan coming soon on this platform.\nDescribe the problem below.",
-                style = MaterialTheme.typography.titleMedium,
+    if (bitmap != null) {
+        Column {
+            Image(
+                bitmap,
+                contentDescription = "Selected photo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
             )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                QuietButton("Replace", onPick)
+                QuietButton("Remove", onRemove, color = Tone.Critical.color)
+            }
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .padding(12.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                .clickable(enabled = pickerSupported, onClick = onPick)
+                .semantics { contentDescription = "Add a photo" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    if (pickerSupported) "Add a photo" else "Photos are not supported here",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    if (pickerSupported) "Choose from your library" else "Describe the problem below",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun InfoCard(text: String, onDismiss: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(16.dp))
-            .padding(16.dp),
-    ) {
-        Text(text)
-        TextButton(onClick = onDismiss) { Text("OK") }
-    }
-}
-
-@Composable
-private fun ErrorCard(error: ScanError, onDismiss: () -> Unit) {
-    val text = when (error) {
-        ScanError.PHOTO_NEEDS_ON_DEVICE ->
-            "🔒 Kept on device: on-device AI isn't available, and your photo is never sent to the cloud. " +
-                "Remove the photo and describe the problem in text, or allow photos to the cloud in Settings."
-        ScanError.ON_DEVICE_ONLY ->
-            "On-device AI isn't available and Settings are set to \"On-device only\". " +
-                "Change the AI preference in Settings to use the cloud."
-        ScanError.BUSY -> "The on-device AI is busy. Please try again in a few seconds."
-        ScanError.INVALID_RESPONSE -> "The AI couldn't produce a valid answer. Please try again."
-        ScanError.GENERIC -> "Something went wrong. Check your connection and try again."
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(16.dp))
-            .padding(16.dp),
-    ) {
-        Text(text, color = MaterialTheme.colorScheme.onErrorContainer)
-        TextButton(onClick = onDismiss) { Text("OK") }
-    }
+private fun ScanError.message(): String = when (this) {
+    ScanError.PHOTO_NEEDS_ON_DEVICE ->
+        "The on-device model isn't available, and photos are never sent to the cloud. Remove the photo and describe the problem, or allow photos to the cloud in Settings."
+    ScanError.ON_DEVICE_ONLY ->
+        "The on-device model isn't available and AI processing is set to On-device only. You can change this in Settings."
+    ScanError.BUSY -> "The on-device model is busy. Try again in a few seconds."
+    ScanError.INVALID_RESPONSE -> "The model couldn't produce a valid answer. Try again."
+    ScanError.GENERIC -> "Something went wrong. Check your connection and try again."
 }

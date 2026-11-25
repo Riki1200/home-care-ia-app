@@ -54,6 +54,8 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
+            // Calf (native UIKit tab bar / navigation bar with Liquid Glass) must be exported on iOS.
+            export(libs.calf.ui)
             // Required when using NativeSQLiteDriver
             linkerOpts.add("-lsqlite3")
         }
@@ -66,6 +68,8 @@ kotlin {
         commonMain.dependencies {
             // local modules
             api(projects.starter.core)
+            // Adaptive UI: native UIKit navigation (Liquid Glass on iOS 26+), Material 3 on Android
+            api(libs.calf.ui)
             // database
             implementation(projects.features.database)
             // ui

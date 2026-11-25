@@ -1,4 +1,4 @@
-<h1 align="center">🏠 Home Care</h1>
+<h1 align="center">Home Care</h1>
 <p align="center"><b>Your home's private AI caretaker.</b><br/>
 Snap a photo of anything in your home and get an instant, private, on-device diagnosis and care plan.</p>
 
@@ -36,22 +36,22 @@ working offline, which matters because things often break when the power or the 
 The cloud is used only for text, and only with your consent, for deeper analysis such as
 repair-vs-replace cost estimates, upgrade ideas and season checklists.
 
-> 🔒 **Privacy promise:** Photos of your home never leave your device. Only anonymous text
+> **Privacy promise:** Photos of your home never leave your device. Only anonymous text
 > descriptions go to the cloud, and only if you allow it.
 
 ## Features
 
 | Feature | What it does | Inference mode | Android | iOS | Web |
 |---|---|---|:-:|:-:|:-:|
-| **Scan** | Photo or description → item, condition, severity, one action (monitor / clean / repair / replace / call a pro), urgency, DIY steps, safety note | `PREFER_ON_DEVICE`; photos use `ONLY_ON_DEVICE` | ✅ | ✅ | ✅ |
-| **Home inventory** | Label/nameplate photo or text → brand, model, category, year, power info, with a review step | `PREFER_ON_DEVICE` | ✅ | ✅ | ✅ |
-| **Maintenance plan** | Up to 6 recurring tasks per item for a tropical, hurricane-prone climate with frequent outages | `PREFER_ON_DEVICE` | ✅ | ✅ | ✅ |
-| **Tasks** | Due dates, overdue/today/soon status, done (recurring tasks roll over), snooze | local | ✅ | ✅ | ✅ |
-| **Privacy Router** | On-device check for addresses, names, ID numbers, valuables, security or health details before any text goes to the cloud; offers a redacted version | `ONLY_ON_DEVICE` | ✅ | ✅ | ✅ |
-| **Repair or Replace?** | Cost ranges (clearly labeled estimates), recommendation, up to 3 upgrades, safety notes; text only | `PREFER_IN_CLOUD` | ⏳ | ⏳ | ⏳ |
-| **Season Mode** | Hurricane, rainy season and power-outage checklists personalized from the inventory | `PREFER_IN_CLOUD` | ⏳ | ⏳ | ⏳ |
+| **Scan** | Photo or description → item, condition, severity, one action (monitor / clean / repair / replace / call a pro), urgency, DIY steps, safety note | `PREFER_ON_DEVICE`; photos use `ONLY_ON_DEVICE` | Done | Done | Done |
+| **Home inventory** | Label/nameplate photo or text → brand, model, category, year, power info, with a review step | `PREFER_ON_DEVICE` | Done | Done | Done |
+| **Maintenance plan** | Up to 6 recurring tasks per item for a tropical, hurricane-prone climate with frequent outages | `PREFER_ON_DEVICE` | Done | Done | Done |
+| **Tasks** | Due dates, overdue/today/soon status, done (recurring tasks roll over), snooze | local | Done | Done | Done |
+| **Privacy Router** | On-device check for addresses, names, ID numbers, valuables, security or health details before any text goes to the cloud; offers a redacted version | `ONLY_ON_DEVICE` | Done | Done | Done |
+| **Repair or Replace?** | Cost ranges (clearly labeled estimates), recommendation, up to 3 upgrades, safety notes; text only | `PREFER_IN_CLOUD` | Planned | Planned | Planned |
+| **Season Mode** | Hurricane, rainy season and power-outage checklists personalized from the inventory | `PREFER_IN_CLOUD` | Planned | Planned | Planned |
 
-Every AI result shows which model answered: **🔒 On-device** or **☁️ Cloud**. A debug panel
+Every AI result shows which model answered: **On-device** or **Cloud**. A debug panel
 (Settings → *Show AI debug panel*) logs the source and latency of each call.
 
 ## How hybrid inference is used
@@ -85,6 +85,17 @@ retries `BUSY` quota errors with exponential backoff. Every response is validate
 schema; an invalid answer is retried once with *"Return valid JSON only."*, then a friendly error
 is shown.
 
+## Design
+
+- **Native navigation on iOS.** [Calf](https://github.com/MohamedRejeb/Calf) (Compose Adaptive Look & Feel)
+  renders the real UIKit `UITabBar` and `UINavigationBar` from shared Compose code, so iOS 26+ gets
+  Liquid Glass bars, alerts (`UIAlertController` for cloud consent) and switches. Android uses
+  Material 3 equivalents. See [`HomeCareShell.kt`](features/scan/presentation/src/commonMain/kotlin/com/homecare/app/feature_scan_presentation/shell/HomeCareShell.kt).
+- **Calm, typographic UI.** Manrope type, a deep green primary (`#1F6F5C`) on warm off-white,
+  grouped sections with hairline borders, and tinted status chips. No emoji or decorative icons;
+  only the native iOS tab bar uses SF Symbols, as native tab bars do.
+- **Same design language on the web**, with a sidebar on desktop and a bottom bar on mobile.
+
 ## Privacy by design
 
 ```mermaid
@@ -104,7 +115,7 @@ flowchart TD
     J -- sensitive --> M[Consent dialog<br/>offers redacted text]
     J -- unverified --> N[Consent dialog<br/>treated as sensitive]
     L & M & N -- Send --> K
-    L & M & N -- Keep on device --> O[🔒 Kept on device]
+    L & M & N -- Keep on device --> O[Kept on device]
 ```
 
 - Photos are never stored. The inventory and tasks are text only and live in a local Room
@@ -325,7 +336,7 @@ Tasks and the Privacy Router keep working; cloud-only features say why they're u
 2. In **My Home**, tap **Load demo home** to get an AC unit, fridge, water heater, inverter and
    batteries, water tank and roof, with realistic due dates.
 3. In **Scan**, describe a problem (for example *"AC drips water and smells musty"*) or pick a
-   photo. Watch the **🔒 On-device / ☁️ Cloud** badge.
+   photo. Watch the **On-device / Cloud** label on the result.
 4. Try a description that includes an address. The Privacy Router flags it and offers a redacted
    version before anything is sent.
 5. Turn on **Settings → Show AI debug panel** to see the source and latency of each call.

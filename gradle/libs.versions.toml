@@ -22,9 +22,10 @@ vanniktech-maven-publish = "0.36.0"
 
 
 # Kotlin Ecosystem
-calfFilePicker = "0.12.0"
+calfFilePicker = "0.13.0"
+calf = "0.13.0"
 coil = "3.5.0"
-kotlin = "2.4.0"
+kotlin = "2.4.10"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization-json = "1.11.0"
 coroutines = "1.11.0"
@@ -139,6 +140,7 @@ android-onesignal = { module = "com.onesignal:OneSignal", version.ref = "onesign
 accompanist-system-ui-controller = { module = "com.google.accompanist:accompanist-systemuicontroller", version.ref = "accompanist-system-ui-controller" }
 # Firebase & Authentication
 calf-file-picker = { module = "com.mohamedrejeb.calf:calf-file-picker", version.ref = "calfFilePicker" }
+calf-ui = { module = "com.mohamedrejeb.calf:calf-ui", version.ref = "calf" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }
 coil-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }

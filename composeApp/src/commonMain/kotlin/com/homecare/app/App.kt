@@ -178,7 +178,7 @@ private fun MainApp(
             CompositionLocalProvider(LocalThemeMode provides currentThemeMode) {
                 ApplicationTheme(
                     darkTheme = currentThemeMode.isInDarkTheme(isSystemInDarkTheme()),
-                    dynamicColor = currentDynamicColor
+                    dynamicColor = false // Home Care brand colors on every device
                 ) {
                     Scaffold(
                         snackbarHost = {

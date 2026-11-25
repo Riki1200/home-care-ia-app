@@ -63,6 +63,7 @@ kotlin {
                 implementation(libs.kotlin.stdlib)
                 implementation(projects.starter.ui.layouts)
                 implementation(projects.features.scan.domain)
+                implementation(libs.calf.ui)
                 implementation(projects.features.core.presentation)
                 implementation(projects.features.resources)
                 implementation(projects.features.navigation)

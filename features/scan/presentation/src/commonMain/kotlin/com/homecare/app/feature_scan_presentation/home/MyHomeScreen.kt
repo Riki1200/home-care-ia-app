@@ -1,8 +1,8 @@
 package com.homecare.app.feature_scan_presentation.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,21 +10,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,100 +32,86 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homecare.app.feature_scan_domain.model.HomeItem
-import com.homecare.app.feature_scan_domain.model.ItemCategory
+import com.homecare.app.feature_scan_domain.model.ItemCondition
 import com.homecare.app.feature_scan_domain.model.LabelReading
 import com.homecare.app.feature_scan_domain.scheduling.TaskScheduler
+import com.homecare.app.feature_scan_presentation.components.Banner
 import com.homecare.app.feature_scan_presentation.components.ConsentDialog
-import com.homecare.app.feature_scan_presentation.components.HomeCareColors
-import com.homecare.app.feature_scan_presentation.components.SourceBadge
+import com.homecare.app.feature_scan_presentation.components.EmptyState
+import com.homecare.app.feature_scan_presentation.components.PrimaryButton
+import com.homecare.app.feature_scan_presentation.components.QuietButton
+import com.homecare.app.feature_scan_presentation.components.SecondaryButton
+import com.homecare.app.feature_scan_presentation.components.Section
+import com.homecare.app.feature_scan_presentation.components.SectionDivider
+import com.homecare.app.feature_scan_presentation.components.SourceLabel
+import com.homecare.app.feature_scan_presentation.components.Spacing
+import com.homecare.app.feature_scan_presentation.components.StatusChip
+import com.homecare.app.feature_scan_presentation.components.Tone
+import com.homecare.app.feature_scan_presentation.components.label
 import com.homecare.app.feature_scan_presentation.picker.rememberImagePicker
 import org.koin.compose.viewmodel.koinViewModel
 
+/**
+ * @param addItemRequests incremented by the navigation bar's "Add" button.
+ */
 @Composable
-fun MyHomeScreen(viewModel: MyHomeViewModel = koinViewModel()) {
+fun MyHomeScreen(
+    contentPadding: PaddingValues = PaddingValues(),
+    addItemRequests: Int = 0,
+    viewModel: MyHomeViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
     val currentYear = remember { TaskScheduler.today().year }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    LaunchedEffect(addItemRequests) { if (addItemRequests > 0) onAction(MyHomeAction.OpenAdd) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding)
+            .padding(horizontal = Spacing.screen, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.section),
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "My Home",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = HomeCareColors.Primary,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    onClick = { onAction(MyHomeAction.OpenAdd) },
-                    colors = ButtonDefaults.buttonColors(containerColor = HomeCareColors.Primary),
-                ) { Text("+ Add item") }
-            }
-        }
         state.message?.let { msg ->
-            item {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(msg, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onAction(MyHomeAction.DismissMessage) }) { Text("OK") }
+            Banner(text = msg, tone = Tone.Brand) { QuietButton("Dismiss", { onAction(MyHomeAction.DismissMessage) }) }
+        }
+
+        if (state.loaded && state.items.isEmpty()) {
+            EmptyState(
+                title = "No items yet",
+                body = "Add appliances and parts of your home by reading their label, or load a sample home to explore.",
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SecondaryButton("Load sample home", { onAction(MyHomeAction.LoadDemoHome) })
+                    PrimaryButton("Add item", { onAction(MyHomeAction.OpenAdd) })
                 }
             }
         }
-        if (state.loaded && state.items.isEmpty()) {
-            item { EmptyHome(onLoadDemo = { onAction(MyHomeAction.LoadDemoHome) }) }
-        }
-        items(state.items, key = { it.id }) { item ->
-            ItemCard(
-                item = item,
-                currentYear = currentYear,
-                planning = state.busyItemId == item.id,
-                onPlan = { onAction(MyHomeAction.GeneratePlan(item)) },
-                onDelete = { onAction(MyHomeAction.DeleteItem(item.id)) },
-            )
-        }
+
         if (state.items.isNotEmpty()) {
-            item {
-                TextButton(onClick = { onAction(MyHomeAction.LoadDemoHome) }) { Text("Load demo home") }
+            Section(
+                title = "Inventory",
+                footer = "${state.items.size} items. Generate a maintenance plan to add recurring tasks.",
+            ) {
+                state.items.forEachIndexed { index, item ->
+                    if (index > 0) SectionDivider()
+                    ItemRow(
+                        item = item,
+                        currentYear = currentYear,
+                        planning = state.busyItemId == item.id,
+                        onPlan = { onAction(MyHomeAction.GeneratePlan(item)) },
+                        onDelete = { onAction(MyHomeAction.DeleteItem(item.id)) },
+                    )
+                }
             }
+            QuietButton("Load sample home", { onAction(MyHomeAction.LoadDemoHome) })
         }
     }
 
     if (state.showAddSheet) AddItemDialog(state, onAction)
-    state.planPreview?.let { preview ->
-        AlertDialog(
-            onDismissRequest = { onAction(MyHomeAction.DiscardPlan) },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Maintenance plan", modifier = Modifier.weight(1f))
-                    SourceBadge(preview.source)
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    preview.tasks.forEach { t ->
-                        Column {
-                            Text(t.title, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "${TaskScheduler.intervalLabel(t.intervalDays)} · ${if (t.diy) "DIY" else "Pro"} · ${t.why}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { onAction(MyHomeAction.AcceptPlan) }) { Text("Add ${preview.tasks.size} tasks") } },
-            dismissButton = { TextButton(onClick = { onAction(MyHomeAction.DiscardPlan) }) { Text("Discard") } },
-        )
-    }
+    state.planPreview?.let { preview -> PlanDialog(preview, onAction) }
     state.consent?.let {
         ConsentDialog(
             verdict = it,
@@ -139,62 +122,69 @@ fun MyHomeScreen(viewModel: MyHomeViewModel = koinViewModel()) {
 }
 
 @Composable
-private fun EmptyHome(onLoadDemo: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("🏠", style = MaterialTheme.typography.displaySmall)
-        Text("Your home inventory is empty", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text(
-            "Add appliances by snapping their label, or load a demo home to explore Home Care.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Button(onClick = onLoadDemo, colors = ButtonDefaults.buttonColors(containerColor = HomeCareColors.Accent)) {
-            Text("Load demo home", color = MaterialTheme.colorScheme.onSurface)
+private fun ItemRow(item: HomeItem, currentYear: Int, planning: Boolean, onPlan: () -> Unit, onDelete: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                val details = listOfNotNull(
+                    item.category.label().takeUnless { it.equals(item.name, ignoreCase = true) },
+                    item.brand,
+                    item.model,
+                    item.ageYears(currentYear)?.let { "$it years old" },
+                    item.powerInfo,
+                ).joinToString(" · ")
+                Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(8.dp))
+            StatusChip(item.lastCondition.wire.replaceFirstChar { it.uppercase() }, item.lastCondition.tone())
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QuietButton(if (planning) "Planning" else "Maintenance plan", onPlan, enabled = !planning)
+            if (planning) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.weight(1f))
+            QuietButton("Remove", onDelete, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
+private fun ItemCondition.tone(): Tone = when (this) {
+    ItemCondition.GOOD -> Tone.Positive
+    ItemCondition.WORN, ItemCondition.DIRTY -> Tone.Caution
+    ItemCondition.DAMAGED -> Tone.Warning
+    ItemCondition.FAILING -> Tone.Critical
+    ItemCondition.UNKNOWN -> Tone.Neutral
+}
+
 @Composable
-private fun ItemCard(item: HomeItem, currentYear: Int, planning: Boolean, onPlan: () -> Unit, onDelete: () -> Unit) {
-    Card(
+private fun PlanDialog(preview: PlanPreview, onAction: (MyHomeAction) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onAction(MyHomeAction.DiscardPlan) },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(item.category.emoji(), style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.size(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    val details = listOfNotNull(
-                        item.brand,
-                        item.model,
-                        item.ageYears(currentYear)?.let { "$it years old" },
-                        item.powerInfo,
-                    ).joinToString(" · ")
-                    if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.bodySmall)
-                    Text("Condition: ${item.lastCondition.wire}", style = MaterialTheme.typography.bodySmall)
-                }
+                Text("Maintenance plan", modifier = Modifier.weight(1f))
+                SourceLabel(preview.source)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onPlan, enabled = !planning) {
-                    if (planning) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.size(8.dp))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                preview.tasks.forEach { t ->
+                    Column {
+                        Text(t.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "${TaskScheduler.intervalLabel(t.intervalDays)} · ${if (t.diy) "DIY" else "Professional"}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        if (t.why.isNotBlank()) Text(t.why, style = MaterialTheme.typography.bodySmall)
                     }
-                    Text("Maintenance plan")
                 }
-                TextButton(onClick = onDelete) { Text("Delete") }
             }
-        }
-    }
+        },
+        confirmButton = { TextButton(onClick = { onAction(MyHomeAction.AcceptPlan) }) { Text("Add ${preview.tasks.size} tasks") } },
+        dismissButton = { TextButton(onClick = { onAction(MyHomeAction.DiscardPlan) }) { Text("Discard") } },
+    )
 }
 
 @Composable
@@ -203,39 +193,55 @@ private fun AddItemDialog(state: MyHomeState, onAction: (MyHomeAction) -> Unit) 
     val preview = state.labelPreview
     AlertDialog(
         onDismissRequest = { onAction(MyHomeAction.CloseAdd) },
-        title = { Text(if (preview == null) "Add from label" else "Check the details") },
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (preview == null) "Add from label" else "Review details", modifier = Modifier.weight(1f))
+                preview?.let { SourceLabel(it.source) }
+            }
+        },
         text = {
             if (preview == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Snap the appliance nameplate, or type what the label says.", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Photograph the nameplate or type what the label says. Brand, model, year and power are extracted automatically.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                     if (picker.isSupported) {
-                        OutlinedButton(onClick = picker.launch, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (state.labelPhoto != null) "✓ Label photo selected" else "📷 Pick label photo")
-                        }
+                        SecondaryButton(
+                            if (state.labelPhoto != null) "Label photo selected" else "Choose label photo",
+                            picker.launch,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                     OutlinedTextField(
                         value = state.labelText,
                         onValueChange = { onAction(MyHomeAction.LabelTextChanged(it)) },
-                        label = { Text(if (state.labelPhoto != null) "Optional note" else "Label text") },
-                        placeholder = { Text("e.g. Samsung RT38 refrigerator 2019 115V") },
+                        label = { Text(if (state.labelPhoto != null) "Note (optional)" else "Label text") },
+                        placeholder = { Text("Samsung RT38 refrigerator, 2019, 115 V") },
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (state.busy) Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.size(8.dp))
-                        Text("Reading label…")
+                    if (state.busy) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Reading label", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
-                    state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                 }
             } else {
                 LabelReview(preview, onSave = { onAction(MyHomeAction.SaveLabel(it)) })
             }
         },
         confirmButton = {
-            if (preview == null) TextButton(
-                onClick = { onAction(MyHomeAction.ReadLabel) },
-                enabled = !state.busy && (state.labelPhoto != null || state.labelText.isNotBlank()),
-            ) { Text("Read label") }
+            if (preview == null) {
+                TextButton(
+                    onClick = { onAction(MyHomeAction.ReadLabel) },
+                    enabled = !state.busy && (state.labelPhoto != null || state.labelText.isNotBlank()),
+                ) { Text("Read label") }
+            }
         },
         dismissButton = { TextButton(onClick = { onAction(MyHomeAction.CloseAdd) }) { Text("Cancel") } },
     )
@@ -247,13 +253,17 @@ private fun LabelReview(preview: LabelPreview, onSave: (LabelReading) -> Unit) {
     var brand by remember(preview) { mutableStateOf(preview.reading.brand.orEmpty()) }
     var model by remember(preview) { mutableStateOf(preview.reading.model.orEmpty()) }
     var year by remember(preview) { mutableStateOf(preview.reading.manufactureYear?.toString().orEmpty()) }
+    val field: @Composable (String, String, (String) -> Unit) -> Unit = { label, value, onChange ->
+        OutlinedTextField(value, onChange, label = { Text(label) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SourceBadge(preview.source)
-        OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(brand, { brand = it }, label = { Text("Brand") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(model, { model = it }, label = { Text("Model") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text("Year made") }, modifier = Modifier.fillMaxWidth())
-        Button(
+        field("Name", name) { name = it }
+        field("Brand", brand) { brand = it }
+        field("Model", model) { model = it }
+        field("Year made", year) { year = it.filter(Char::isDigit).take(4) }
+        Spacer(Modifier.height(4.dp))
+        PrimaryButton(
+            text = "Save item",
             onClick = {
                 onSave(
                     preview.reading.copy(
@@ -264,21 +274,7 @@ private fun LabelReview(preview: LabelPreview, onSave: (LabelReading) -> Unit) {
                     ),
                 )
             },
-            colors = ButtonDefaults.buttonColors(containerColor = HomeCareColors.Primary),
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) { Text("Save item") }
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
-}
-
-fun ItemCategory.emoji(): String = when (this) {
-    ItemCategory.APPLIANCE -> "🧊"
-    ItemCategory.PLUMBING -> "🚰"
-    ItemCategory.ELECTRICAL -> "🔌"
-    ItemCategory.HVAC -> "❄️"
-    ItemCategory.STRUCTURE -> "🧱"
-    ItemCategory.ROOF -> "🏠"
-    ItemCategory.FURNITURE -> "🛋️"
-    ItemCategory.VEHICLE -> "🚗"
-    ItemCategory.GARDEN -> "🌿"
-    ItemCategory.OTHER -> "📦"
 }

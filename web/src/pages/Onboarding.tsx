@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { store } from "../store/store";
-import { Button, Card, ModelStatus } from "../ui/components";
+import { Button, ModelStatus, PRIVACY_PROMISE } from "../ui/components";
 
 const STEPS = [
-  { emoji: "🏠", title: "Your home's private AI caretaker", body: "Snap a photo of anything in your home (an AC filter, a pipe, the roof) and get an instant diagnosis: clean, repair, replace or call a pro." },
-  { emoji: "🔒", title: "Private by design", body: "Photos of your home never leave your device. Only anonymous text descriptions go to the cloud, and only if you allow it." },
-  { emoji: "⚡", title: "On-device AI", body: "Home Care runs Gemini Nano right in Chrome, so it works even offline. Check its status below." },
+  { kicker: "Home Care", title: "Your home's private AI caretaker", body: "Photograph anything in your home, from an AC filter to the roof, and get an instant diagnosis: clean, repair, replace or call a professional." },
+  { kicker: "Privacy", title: "Private by design", body: PRIVACY_PROMISE },
+  { kicker: "On-device AI", title: "Runs in your browser", body: "Home Care uses Gemini Nano in Chrome, so diagnoses stay on this device and keep working offline." },
 ];
 
 export function Onboarding() {
@@ -13,19 +13,22 @@ export function Onboarding() {
   const s = STEPS[step];
   const last = step === STEPS.length - 1;
   return (
-    <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-6 p-6">
+    <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-8 p-6">
       <div className="flex gap-2" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
-        {STEPS.map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-primary/20"}`} />)}
+        {STEPS.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-line"}`} />)}
       </div>
-      <Card className="space-y-4 text-center">
-        <p className="text-6xl" aria-hidden>{s.emoji}</p>
-        <h1 className="text-2xl font-bold text-primary">{s.title}</h1>
-        <p className="text-lg">{s.body}</p>
-        {last && <div className="text-left"><ModelStatus /></div>}
-      </Card>
-      <Button onClick={() => (last ? store.updateSettings({ onboarded: true }) : setStep(step + 1))}>
-        {last ? "Get started" : "Continue"}
-      </Button>
+      <div className="space-y-3">
+        <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">{s.kicker}</p>
+        <h1 className="text-4xl font-extrabold tracking-tight">{s.title}</h1>
+        <p className="text-lg text-muted">{s.body}</p>
+      </div>
+      {last && <ModelStatus />}
+      <div className="flex gap-3">
+        {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>Back</Button>}
+        <Button className="flex-1" onClick={() => (last ? store.updateSettings({ onboarded: true }) : setStep(step + 1))}>
+          {last ? "Get started" : "Continue"}
+        </Button>
+      </div>
     </div>
   );
 }

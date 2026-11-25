@@ -168,7 +168,7 @@ class MyHomeViewModel(
 
     private fun Throwable.userMessage(hadPhoto: Boolean): String = when (this) {
         is AiError.OnDeviceUnavailable -> if (hadPhoto) {
-            "🔒 On-device AI isn't available and photos never go to the cloud. Type the label text instead, or allow photos to the cloud in Settings."
+            "The on-device model isn't available and photos never go to the cloud. Type the label text instead, or allow photos to the cloud in Settings."
         } else {
             "On-device AI isn't available."
         }

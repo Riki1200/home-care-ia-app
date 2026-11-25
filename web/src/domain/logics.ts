@@ -186,7 +186,7 @@ export function userMessage(e: unknown, hadPhoto: boolean): string {
     switch (e.kind) {
       case "ON_DEVICE_UNAVAILABLE":
         return hadPhoto
-          ? "🔒 Kept on device: on-device AI isn't available here and your photo is never sent to the cloud. Remove the photo and describe the problem, or allow photos to the cloud in Settings."
+          ? "The on-device model isn't available here, and photos are never sent to the cloud. Remove the photo and describe the problem, or allow photos to the cloud in Settings."
           : "On-device AI isn't available and Settings are set to \"On-device only\".";
       case "INVALID_RESPONSE":
         return "The AI couldn't produce a valid answer. Please try again.";

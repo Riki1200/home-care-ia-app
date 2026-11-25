@@ -21,10 +21,10 @@ fun DebugPanel(entries: List<AiDebugEntry>, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxWidth()
-            .background(Color(0xFF1D2523), RoundedCornerShape(12.dp))
+            .background(Color(0xFF1B1F1D), RoundedCornerShape(16.dp))
             .padding(12.dp),
     ) {
-        Text("AI debug log", color = Color.White, style = MaterialTheme.typography.titleSmall)
+        Text("AI CALLS", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
         if (entries.isEmpty()) Text("No AI calls yet.", color = Color.LightGray, fontFamily = FontFamily.Monospace)
         entries.forEach { e ->
             val source = when (e.source) {
