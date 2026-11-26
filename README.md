@@ -70,7 +70,8 @@ Every AI result shows which model answered: **On-device** or **Cloud**.
 
 - **Onboarding:** three swipeable pages: what the app does, the privacy promise, and the on-device model status with a download button.
 - **Scan:** tappable example prompts, a step-by-step progress card while the model works, and an animated result that scrolls into view with haptic feedback.
-- **Tasks:** a home-health summary with animated progress, swipe right to complete or left to snooze, animated rows, and an undo bar after every action.
+- **Tasks as a care graph:** your home in the center, items around it and each item's tasks connected to it, colored by status (overdue nodes pulse). Tap a node to highlight its connections and see its history on a timeline (scheduled, completed, snoozed), with actions. A list view keeps swipe right to complete, left to snooze, and an undo bar after every action.
+- **History:** every completion, snooze and removal is recorded on the device (Room `task_events`, with a migration from v1), so the app shows recent activity and what was done this month.
 - **Maintenance plan:** pick which suggested tasks to schedule before adding them.
 - **Settings:** saved on the device (DataStore on mobile, localStorage on the web). A debug panel
 (Settings → *Show AI debug panel*) logs the source and latency of each call.

@@ -11,7 +11,11 @@ import com.homecare.app.feature_scan_domain.repository.HomeRepository
 import com.homecare.app.feature_scan_domain.scheduling.TaskScheduler
 import com.homecare.app.feature_scan_domain.model.CareAction
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import com.homecare.app.feature_scan_domain.model.TaskEvent
+import com.homecare.app.feature_scan_domain.model.TaskEventType
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -76,12 +80,16 @@ class HomeLogics(private val repository: HomeRepository) {
             completed = false,
         )
         repository.saveTask(task)
+        repository.addEvent(event(task, TaskEventType.CREATED, today))
         return task
     }
 
+    private fun event(task: CareTask, type: TaskEventType, date: LocalDate) =
+        TaskEvent(newId(), task.id, task.itemId, type, date, task.title)
+
     suspend fun addPlannedTasks(itemId: String, planned: List<PlannedTask>) {
         val today = TaskScheduler.today()
-        repository.saveTasks(planned.map { p ->
+        val tasks = planned.map { p ->
             CareTask(
                 id = newId(),
                 itemId = itemId,
@@ -93,23 +101,39 @@ class HomeLogics(private val repository: HomeRepository) {
                 lastDone = null,
                 completed = false,
             )
-        })
+        }
+        repository.saveTasks(tasks)
+        repository.addEvents(tasks.map { event(it, TaskEventType.CREATED, today) })
     }
 
-    suspend fun markDone(taskId: String) {
-        val task = repository.getTask(taskId) ?: return
-        repository.saveTask(TaskScheduler.markDone(task, TaskScheduler.today()))
+    val events get() = repository.events
+
+    /** Returns the history event id so the action can be undone. */
+    suspend fun markDone(taskId: String): String? {
+        val task = repository.getTask(taskId) ?: return null
+        val today = TaskScheduler.today()
+        repository.saveTask(TaskScheduler.markDone(task, today))
+        return event(task, TaskEventType.DONE, today).also { repository.addEvent(it) }.id
     }
 
-    suspend fun snooze(taskId: String) {
-        val task = repository.getTask(taskId) ?: return
-        repository.saveTask(TaskScheduler.snooze(task, TaskScheduler.today()))
+    suspend fun snooze(taskId: String): String? {
+        val task = repository.getTask(taskId) ?: return null
+        val today = TaskScheduler.today()
+        repository.saveTask(TaskScheduler.snooze(task, today))
+        return event(task, TaskEventType.SNOOZED, today).also { repository.addEvent(it) }.id
     }
 
-    suspend fun deleteTask(taskId: String) = repository.deleteTask(taskId)
+    suspend fun deleteTask(taskId: String): String? {
+        val task = repository.getTask(taskId) ?: return null
+        repository.deleteTask(taskId)
+        return event(task, TaskEventType.REMOVED, TaskScheduler.today()).also { repository.addEvent(it) }.id
+    }
 
-    /** Puts a task back exactly as it was (undo). */
-    suspend fun restoreTask(task: CareTask) = repository.saveTask(task)
+    /** Puts a task back exactly as it was and drops the history entry (undo). */
+    suspend fun restoreTask(task: CareTask, eventId: String?) {
+        repository.saveTask(task)
+        eventId?.let { repository.deleteEvent(it) }
+    }
     suspend fun deleteItem(itemId: String) = repository.deleteItem(itemId)
     suspend fun getItem(itemId: String) = repository.getItem(itemId)
 
@@ -122,7 +146,7 @@ class HomeLogics(private val repository: HomeRepository) {
             val withId = item.copy(id = newId())
             repository.saveItem(withId)
             // Varied due dates (overdue, today, soon, later) so the Tasks screen looks realistic.
-            repository.saveTasks(planned.map { p ->
+            val tasks = planned.map { p ->
                 val offset = DemoHome.dueOffsets[index++ % DemoHome.dueOffsets.size]
                 CareTask(
                     id = newId(),
@@ -135,13 +159,31 @@ class HomeLogics(private val repository: HomeRepository) {
                     lastDone = null,
                     completed = false,
                 )
-            })
+            }
+            repository.saveTasks(tasks)
+            repository.addEvents(tasks.flatMap { DemoHome.history(it, today) { t, type, date -> event(t, type, date) } })
         }
     }
 }
 
 /** Demo inventory: AC unit, fridge, water heater, inverter + batteries, water tank, roof. */
 internal object DemoHome {
+    /** Realistic past history: created months ago, completed on schedule, one snooze. */
+    fun history(
+        task: CareTask,
+        today: LocalDate,
+        make: (CareTask, TaskEventType, LocalDate) -> TaskEvent,
+    ): List<TaskEvent> {
+        val interval = task.intervalDays.coerceAtLeast(30)
+        val created = today.minus(DatePeriod(days = minOf(interval * 3, 300) + 10))
+        val done = (1..3).map { k -> task.nextDue.minus(DatePeriod(days = interval * k)) }
+            .filter { it > created && it <= today }
+        val snoozed = done.firstOrNull()?.minus(DatePeriod(days = 5))?.takeIf { task.title.length % 2 == 0 && it > created }
+        return listOf(make(task, TaskEventType.CREATED, created)) +
+            done.map { make(task, TaskEventType.DONE, it) } +
+            listOfNotNull(snoozed?.let { make(task, TaskEventType.SNOOZED, it) })
+    }
+
     val dueOffsets = listOf(-3, 12, 60, 0, 25, 2, 90, -1, 30, 5, 45, 14, 1, 120, 7)
 
     private fun item(name: String, cat: ItemCategory, brand: String?, age: Int, year: Int, cond: ItemCondition, power: String?) =

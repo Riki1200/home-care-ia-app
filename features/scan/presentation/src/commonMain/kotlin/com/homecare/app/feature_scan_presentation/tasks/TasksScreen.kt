@@ -1,6 +1,15 @@
 package com.homecare.app.feature_scan_presentation.tasks
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.Role
+import com.homecare.app.feature_scan_presentation.components.Section
+import com.homecare.app.feature_scan_presentation.components.SectionDivider
+import com.homecare.app.feature_scan_presentation.components.SecondaryButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -83,21 +92,41 @@ fun TasksScreen(contentPadding: PaddingValues = PaddingValues(), viewModel: Task
             }
             if (state.rows.isNotEmpty()) {
                 item(key = "summary") { HealthSummary(state, Modifier.animateItem()) }
-                item(key = "hint") {
-                    Text(
-                        "Swipe right to mark done, left to snooze.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, top = 4.dp).animateItem(),
-                    )
+                item(key = "switch") {
+                    ViewSwitch(state.view, { onAction(TasksAction.SetView(it)) }, Modifier.padding(top = 6.dp).animateItem())
                 }
             }
-            groups.forEach { (title, rows) ->
-                item(key = "header-$title") {
-                    SectionHeader("$title  ${rows.size}", Modifier.padding(top = 14.dp).animateItem())
+            if (state.rows.isNotEmpty() && state.view == TasksView.GRAPH) {
+                item(key = "graph") {
+                    CareGraph(
+                        items = state.items,
+                        rows = state.rows,
+                        selection = state.selection,
+                        onSelect = { onAction(TasksAction.Select(it)) },
+                        modifier = Modifier.animateItem(),
+                    )
                 }
-                items(rows, key = { it.task.id }) { row ->
-                    SwipeableTask(row, onAction, Modifier.animateItem())
+                item(key = "legend") { GraphLegend(Modifier.animateItem()) }
+                item(key = "detail") { GraphDetail(state, onAction, Modifier.animateItem()) }
+            }
+            if (state.view == TasksView.LIST) {
+                if (state.rows.isNotEmpty()) {
+                    item(key = "hint") {
+                        Text(
+                            "Swipe right to mark done, left to snooze.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp).animateItem(),
+                        )
+                    }
+                }
+                groups.forEach { (title, rows) ->
+                    item(key = "header-$title") {
+                        SectionHeader("$title  ${rows.size}", Modifier.padding(top = 14.dp).animateItem())
+                    }
+                    items(rows, key = { it.task.id }) { row ->
+                        SwipeableTask(row, onAction, Modifier.animateItem())
+                    }
                 }
             }
         }
@@ -252,6 +281,144 @@ private fun TaskCard(row: TaskRow, onAction: (TasksAction) -> Unit, shape: Round
             QuietButton("Snooze", { onAction(TasksAction.Snooze(row.task.id)) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
             QuietButton("Remove", { onAction(TasksAction.Delete(row.task.id)) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ViewSwitch(view: TasksView, onChange: (TasksView) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
+            .padding(4.dp),
+    ) {
+        TasksView.entries.forEach { v ->
+            val selected = v == view
+            val bg by animateColorAsState(if (selected) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .background(bg, RoundedCornerShape(9.dp))
+                    .selectable(selected = selected, role = Role.Tab) { onChange(v) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (v == TasksView.GRAPH) "Care graph" else "List",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GraphLegend(modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf(DueStatus.OVERDUE to "Overdue", DueStatus.DUE_SOON to "This week", DueStatus.UPCOMING to "On track").forEach { (status, label) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(status.tone().color, CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Details for the selected node, with its history. */
+@Composable
+private fun GraphDetail(state: TasksState, onAction: (TasksAction) -> Unit, modifier: Modifier = Modifier) {
+    AnimatedContent(
+        targetState = state.selection,
+        transitionSpec = { (fadeIn(tween(250)) + slideInVertically { it / 8 }) togetherWith fadeOut(tween(150)) },
+        modifier = modifier,
+    ) { selection ->
+        when (selection) {
+            null -> Column {
+                Text(
+                    "Tap a node to see its history. Done this month: ${state.doneLast30Days}.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
+                )
+                Section(title = "Recent activity") {
+                    HistoryTimeline(state.events.take(8), showTaskTitle = true, modifier = Modifier.padding(Spacing.item))
+                }
+            }
+            is GraphSelection.Item -> {
+                val item = state.items.firstOrNull { it.id == selection.itemId }
+                val tasks = state.rows.filter { it.task.itemId == selection.itemId }
+                Section(title = item?.name ?: "Item") {
+                    tasks.forEachIndexed { i, row ->
+                        if (i > 0) SectionDivider()
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .selectable(selected = false) { onAction(TasksAction.Select(GraphSelection.Task(row.task.id))) }
+                                .padding(horizontal = Spacing.item, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(10.dp).background(row.status.tone().color, CircleShape))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(row.task.title, style = MaterialTheme.typography.titleSmall)
+                                Text(row.intervalLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            StatusChip(row.dueLabel, row.status.tone())
+                        }
+                    }
+                    val history = state.events.filter { it.itemId == selection.itemId }.take(6)
+                    if (history.isNotEmpty()) {
+                        SectionDivider()
+                        Column(Modifier.padding(Spacing.item)) {
+                            Text("HISTORY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(10.dp))
+                            HistoryTimeline(history, showTaskTitle = true)
+                        }
+                    }
+                }
+            }
+            is GraphSelection.Task -> {
+                val row = state.rows.firstOrNull { it.task.id == selection.taskId }
+                if (row == null) {
+                    Spacer(Modifier.height(1.dp))
+                } else {
+                    Section(title = row.itemName ?: "Task") {
+                        Column(Modifier.padding(Spacing.item), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.Top) {
+                                Text(row.task.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                StatusChip(row.dueLabel, row.status.tone())
+                            }
+                            Text(
+                                "${row.intervalLabel} · ${if (row.task.diy) "DIY" else "Professional"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (row.task.why.isNotBlank()) Text(row.task.why, style = MaterialTheme.typography.bodyMedium)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                PrimaryButton("Mark done", { onAction(TasksAction.Done(row.task.id)) }, Modifier.weight(1f))
+                                SecondaryButton("Snooze", { onAction(TasksAction.Snooze(row.task.id)) }, Modifier.weight(1f))
+                            }
+                        }
+                        val history = state.events.filter { it.taskId == row.task.id }
+                        if (history.isNotEmpty()) {
+                            SectionDivider()
+                            Column(Modifier.padding(Spacing.item)) {
+                                Text("HISTORY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(10.dp))
+                                HistoryTimeline(history, showTaskTitle = false)
+                            }
+                        }
+                        SectionDivider()
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                            Spacer(Modifier.weight(1f))
+                            QuietButton("Remove task", { onAction(TasksAction.Delete(row.task.id)) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
         }
     }
 }

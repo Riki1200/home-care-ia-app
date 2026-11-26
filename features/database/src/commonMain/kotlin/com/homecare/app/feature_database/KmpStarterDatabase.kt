@@ -57,6 +57,36 @@ data class TaskEntity(
     val createdAtMillis: Long,
 )
 
+/** History of what happened to a care task (created / done / snoozed / removed). */
+@Entity(tableName = "task_events", indices = [Index("taskId")])
+data class TaskEventEntity(
+    @PrimaryKey val id: String,
+    val taskId: String,
+    val itemId: String?,
+    val type: String,
+    val epochDay: Long,
+    val title: String,
+    val createdAtMillis: Long,
+)
+
+@Dao
+interface TaskEventDao {
+    @Query("SELECT * FROM task_events ORDER BY epochDay DESC, createdAtMillis DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<TaskEventEntity>>
+
+    @Query("SELECT * FROM task_events ORDER BY epochDay DESC, createdAtMillis DESC")
+    fun observeAll(): Flow<List<TaskEventEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(event: TaskEventEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(events: List<TaskEventEntity>)
+
+    @Query("DELETE FROM task_events WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
 @Dao
 interface ItemDao {
     @Query("SELECT * FROM items ORDER BY createdAtMillis DESC")
@@ -97,7 +127,7 @@ interface TaskDao {
 }
 
 @Database(
-    entities = [ItemEntity::class, TaskEntity::class],
+    entities = [ItemEntity::class, TaskEntity::class, TaskEventEntity::class],
     version = KmpStarterDatabase.DB_VERSION,
     exportSchema = false
 )
@@ -105,11 +135,12 @@ interface TaskDao {
 abstract class KmpStarterDatabase : RoomDatabase() {
     companion object {
         const val DB_NAME = "home_care.db"
-        const val DB_VERSION = 1
+        const val DB_VERSION = 2
     }
 
     abstract fun itemDao(): ItemDao
     abstract fun taskDao(): TaskDao
+    abstract fun taskEventDao(): TaskEventDao
 }
 
 @Suppress("NO_ACTUAL_FOR_EXPECT")
