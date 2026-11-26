@@ -238,8 +238,8 @@ the same on both platforms.
 
 1. Create a Firebase project and enable **Firebase AI Logic** with the **Gemini Developer API**.
 2. Register the apps:
-   - Android package: `com.homecare.app`
-   - iOS bundle ID: `com.homecare.app.nativeapp`
+   - Android package: `com.remeodev.homecareapp`
+   - iOS bundle ID: `com.remeodev.homecareapp`
    - A Web app
 3. Put the config files in place. Each one has a committed `.example` template:
 
@@ -321,7 +321,7 @@ diagnosis through `SwiftAiEngine` and prints the source, latency and JSON. On a 
 Intelligence the simulator can run Foundation Models:
 
 ```bash
-xcrun simctl launch --console-pty booted com.homecare.app.nativeapp -aiSelfTest
+xcrun simctl launch --console-pty booted com.remeodev.homecareapp -aiSelfTest
 # [AiSelfTest] source=ON_DEVICE latency=5989ms
 # [AiSelfTest] {"item":"Air conditioning unit", "action":"call_pro", ...}
 ```

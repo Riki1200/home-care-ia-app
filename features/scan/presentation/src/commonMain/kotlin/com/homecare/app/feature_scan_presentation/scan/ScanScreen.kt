@@ -1,6 +1,21 @@
 package com.homecare.app.feature_scan_presentation.scan
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.homecare.app.feature_scan_presentation.components.SuggestionRow
+import com.homecare.app.feature_scan_presentation.shell.ScreenshotMode
+import com.homecare.app.feature_scan_presentation.components.WorkingCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,16 +70,33 @@ const val PRIVACY_PROMISE =
 @Composable
 fun ScanScreen(contentPadding: PaddingValues = PaddingValues(), viewModel: ScanViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        ScreenshotMode.value("-hcScanText")?.let { text ->
+            viewModel.onAction(ScanAction.NoteChanged(text))
+            viewModel.onAction(ScanAction.Analyze)
+        }
+    }
     ScanContent(state, viewModel::onAction, contentPadding)
 }
 
 @Composable
 private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, contentPadding: PaddingValues) {
     val picker = rememberImagePicker { onAction(ScanAction.PhotoPicked(it)) }
+    val scroll = rememberScrollState()
+    val haptics = LocalHapticFeedback.current
+    // When a result (or the progress card) appears, bring it into view.
+    LaunchedEffect(state.result, state.isAnalyzing, state.error) {
+        if (state.result == null && !state.isAnalyzing && state.error == null) return@LaunchedEffect
+        if (state.result != null) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        // Follow the content while the card expands (its height grows during the animation).
+        withTimeoutOrNull(1500) {
+            snapshotFlow { scroll.maxValue }.collect { scroll.animateScrollTo(it) }
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(contentPadding)
             .padding(horizontal = Spacing.screen, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.section),
@@ -110,6 +142,13 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, conten
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
             )
+            AnimatedVisibility(visible = state.note.isBlank() && state.photo == null) {
+                SuggestionRow(
+                    suggestions = SUGGESTIONS,
+                    onPick = { onAction(ScanAction.NoteChanged(it)) },
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
         }
 
         PrimaryButton(
@@ -119,6 +158,13 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, conten
             loading = state.isAnalyzing,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        AnimatedVisibility(visible = state.isAnalyzing, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            WorkingCard(
+                title = "Analyzing",
+                steps = if (state.photo != null) PHOTO_STEPS else TEXT_STEPS,
+            )
+        }
 
         state.error?.let { error ->
             Banner(title = "Could not diagnose", text = error.message(), tone = Tone.Critical) {
@@ -131,7 +177,12 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, conten
             }
         }
 
-        state.result?.let { result ->
+        AnimatedVisibility(
+            visible = state.result != null,
+            enter = fadeIn(tween(350)) + slideInVertically(tween(450)) { it / 4 },
+            exit = fadeOut(tween(150)),
+        ) {
+          state.result?.let { result ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DiagnosisCard(result)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -149,6 +200,7 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, conten
                     )
                 }
             }
+          }
         }
 
         Text(PRIVACY_PROMISE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -211,6 +263,15 @@ private fun PhotoArea(photo: ByteArray?, pickerSupported: Boolean, onPick: () ->
     }
 }
 
+private val SUGGESTIONS = listOf(
+    "The AC drips water and smells musty",
+    "Inverter battery looks swollen",
+    "Brown stain on the ceiling after rain",
+    "Water heater makes popping noises",
+)
+private val TEXT_STEPS = listOf("Checking the description", "Assessing condition and risk", "Preparing a care plan")
+private val PHOTO_STEPS = listOf("Reading the photo on this device", "Assessing condition and risk", "Preparing a care plan")
+
 private fun ScanError.message(): String = when (this) {
     ScanError.PHOTO_NEEDS_ON_DEVICE ->
         "The on-device model isn't available, and photos are never sent to the cloud. Remove the photo and describe the problem, or allow photos to the cloud in Settings."
@@ -218,5 +279,7 @@ private fun ScanError.message(): String = when (this) {
         "The on-device model isn't available and AI processing is set to On-device only. You can change this in Settings."
     ScanError.BUSY -> "The on-device model is busy. Try again in a few seconds."
     ScanError.INVALID_RESPONSE -> "The model couldn't produce a valid answer. Try again."
+    ScanError.CLOUD_SETUP ->
+        "The cloud model isn't available right now (the Firebase project isn't fully set up). On-device features keep working."
     ScanError.GENERIC -> "Something went wrong. Check your connection and try again."
 }

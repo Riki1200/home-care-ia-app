@@ -107,6 +107,9 @@ class HomeLogics(private val repository: HomeRepository) {
     }
 
     suspend fun deleteTask(taskId: String) = repository.deleteTask(taskId)
+
+    /** Puts a task back exactly as it was (undo). */
+    suspend fun restoreTask(task: CareTask) = repository.saveTask(task)
     suspend fun deleteItem(itemId: String) = repository.deleteItem(itemId)
     suspend fun getItem(itemId: String) = repository.getItem(itemId)
 

@@ -3,7 +3,7 @@ import Foundation
 import ComposeApp
 
 /// Debug-only smoke test of the hybrid engine. Run with the launch argument `-aiSelfTest`:
-///   xcrun simctl launch --console-pty booted com.homecare.app.nativeapp -aiSelfTest
+///   xcrun simctl launch --console-pty booted com.remeodev.homecareapp -aiSelfTest
 /// It sends one ONLY_ON_DEVICE diagnosis and prints the source, latency and JSON.
 enum AiSelfTest {
     static func runIfRequested(engine: SwiftAiEngine) {

@@ -45,6 +45,9 @@ enum class ScanError {
     ON_DEVICE_ONLY,
     BUSY,
     INVALID_RESPONSE,
+
+    /** Firebase/API configuration problem (e.g. API disabled, App Check not set up). */
+    CLOUD_SETUP,
     GENERIC,
 }
 
@@ -108,7 +111,7 @@ class ScanViewModel(
     }
 
     private fun analyze() {
-        val current = state.value
+        val current = _state.value
         if (!current.canAnalyze) return
         _state.update {
             it.copy(isAnalyzing = true, error = null, info = null, result = null, savedItem = false, addedTask = false)
@@ -129,7 +132,7 @@ class ScanViewModel(
     }
 
     private fun run(note: String, textCloudConsent: Boolean) {
-        val current = state.value
+        val current = _state.value
         _state.update { it.copy(isAnalyzing = true) }
         viewModelScope.launch {
             diagnose(
@@ -146,7 +149,7 @@ class ScanViewModel(
                         if (current.photo != null) ScanError.PHOTO_NEEDS_ON_DEVICE else ScanError.ON_DEVICE_ONLY
                     is AiError.Busy -> ScanError.BUSY
                     is AiError.InvalidResponse -> ScanError.INVALID_RESPONSE
-                    else -> ScanError.GENERIC
+                    else -> if (err.isCloudSetupProblem()) ScanError.CLOUD_SETUP else ScanError.GENERIC
                 }
                 _state.update { it.copy(isAnalyzing = false, error = error) }
             }
@@ -154,7 +157,7 @@ class ScanViewModel(
     }
 
     private fun saveItem() {
-        val diagnosis = state.value.result?.value ?: return
+        val diagnosis = _state.value.result?.value ?: return
         viewModelScope.launch {
             homeLogics.saveFromDiagnosis(diagnosis)
             _state.update { it.copy(savedItem = true) }
@@ -162,7 +165,7 @@ class ScanViewModel(
     }
 
     private fun addToTasks() {
-        val diagnosis = state.value.result?.value ?: return
+        val diagnosis = _state.value.result?.value ?: return
         viewModelScope.launch {
             homeLogics.addTaskFromDiagnosis(diagnosis)
             _state.update { it.copy(addedTask = true) }
@@ -194,4 +197,11 @@ class ScanViewModel(
     private companion object {
         const val KEPT_ON_DEVICE = com.homecare.app.feature_scan_presentation.components.KEPT_ON_DEVICE_MESSAGE
     }
+}
+
+/** 403 / disabled API / App Check problems: the user can't fix these by retrying. */
+internal fun Throwable.isCloudSetupProblem(): Boolean {
+    val text = generateSequence(this) { it.cause }.joinToString(" ") { it.message.orEmpty() }
+    return listOf("403", "PERMISSION_DENIED", "has not been used in project", "App Check", "API key not valid", "SERVICE_DISABLED")
+        .any { text.contains(it, ignoreCase = true) }
 }

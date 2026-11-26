@@ -61,6 +61,8 @@ kotlin {
                 api(projects.features.scan.domain)
                 implementation(projects.features.database)
                 implementation(libs.room.runtime)
+                implementation(projects.starter.utils)
+                implementation(libs.datastore.preferences)
             }
         }
 

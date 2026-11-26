@@ -1,6 +1,25 @@
 package com.homecare.app.feature_scan_presentation.shell
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
+import com.homecare.app.feature_scan_domain.settings.SettingsStore
+import com.homecare.app.feature_scan_presentation.onboarding.OnboardingScreen
+import org.koin.compose.koinInject
+import androidx.compose.runtime.LaunchedEffect
+import com.homecare.app.feature_scan_domain.logics.HomeLogics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -47,10 +66,38 @@ enum class HomeCareTab(val title: String, val iosSymbol: String, val iosSelected
  * - Android: Material 3 top app bar and navigation bar.
  * Android tabs are text only; the iOS tab bar uses SF Symbols, as native tab bars do.
  */
+@Composable
+fun HomeCareShell(settingsStore: SettingsStore = koinInject(), homeLogics: HomeLogics = koinInject()) {
+    val loaded by settingsStore.loaded.collectAsState()
+    val settings by settingsStore.settings.collectAsState()
+    LaunchedEffect(loaded) {
+        if (loaded && ScreenshotMode.enabled) {
+            settingsStore.update { it.copy(onboarded = !ScreenshotMode.showOnboarding) }
+            homeLogics.loadDemoHome()
+        }
+    }
+    AnimatedContent(
+        targetState = when {
+            !loaded -> 0
+            !settings.onboarded -> 1
+            else -> 2
+        },
+        transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(250)) },
+    ) { stage ->
+        when (stage) {
+            0 -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+            1 -> OnboardingScreen(onFinished = { settingsStore.update { it.copy(onboarded = true) } })
+            else -> MainTabs()
+        }
+    }
+}
+
 @OptIn(ExperimentalCalfUiApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun HomeCareShell() {
-    var selected by rememberSaveable { mutableIntStateOf(0) }
+private fun MainTabs() {
+    var selected by rememberSaveable {
+        mutableIntStateOf(ScreenshotMode.value("-hcTab")?.let { name -> HomeCareTab.entries.indexOfFirst { it.name == name } }?.takeIf { it >= 0 } ?: 0)
+    }
     var addItemRequests by rememberSaveable { mutableIntStateOf(0) }
     val tab = HomeCareTab.entries[selected]
     val primary = MaterialTheme.colorScheme.primary
@@ -112,12 +159,33 @@ fun HomeCareShell() {
             }
         },
     ) { padding ->
-        when (tab) {
-            HomeCareTab.SCAN -> ScanScreen(contentPadding = padding)
-            HomeCareTab.HOME -> MyHomeScreen(contentPadding = padding, addItemRequests = addItemRequests)
-            HomeCareTab.TASKS -> TasksScreen(contentPadding = padding)
-            HomeCareTab.SEASONS -> SeasonsScreen(contentPadding = padding)
-            HomeCareTab.SETTINGS -> SettingsScreen(contentPadding = padding)
+        Box(Modifier.fillMaxSize()) {
+        // Crossfade between tabs.
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
+        ) { current ->
+            when (current) {
+                HomeCareTab.SCAN -> ScanScreen(contentPadding = padding)
+                HomeCareTab.HOME -> MyHomeScreen(contentPadding = padding, addItemRequests = addItemRequests)
+                HomeCareTab.TASKS -> TasksScreen(contentPadding = padding)
+                HomeCareTab.SEASONS -> SeasonsScreen(contentPadding = padding)
+                HomeCareTab.SETTINGS -> SettingsScreen(contentPadding = padding)
+            }
+        }
+        // Content fades out under the top bar (the native iOS 26 bar has no background of its own).
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(padding.calculateTopPadding() + 16.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to background,
+                        0.82f to background,
+                        1f to background.copy(alpha = 0f),
+                    ),
+                ),
+        )
         }
     }
 }

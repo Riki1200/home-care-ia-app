@@ -50,6 +50,14 @@ final class SwiftAiEngine: NSObject, IosAiBridge {
     }
 
     private func run(_ request: IosAiRequest) async -> IosAiResponse {
+        let first = await runOnce(request)
+        // The first on-device request after launch can fail while the system model warms up.
+        guard first.errorCode == "FAILURE" else { return first }
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        return await runOnce(request)
+    }
+
+    private func runOnce(_ request: IosAiRequest) async -> IosAiResponse {
         let onDeviceAvailable = Self.currentStatus() == "AVAILABLE"
         if request.mode == "ONLY_ON_DEVICE" && !onDeviceAvailable {
             return Self.error("ON_DEVICE_UNAVAILABLE", "On-device model unavailable")
@@ -95,7 +103,8 @@ final class SwiftAiEngine: NSObject, IosAiBridge {
                 errorMessage: nil
             )
         } catch {
-            return Self.error("FAILURE", error.localizedDescription)
+            print("[SwiftAiEngine] \(request.task) \(request.mode) failed: \(error)")
+            return Self.error("FAILURE", String(describing: error))
         }
     }
 

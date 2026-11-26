@@ -45,7 +45,7 @@ sealed class MyHomeAction {
     data object ReadLabel : MyHomeAction()
     data class SaveLabel(val reading: LabelReading) : MyHomeAction()
     data class GeneratePlan(val item: HomeItem) : MyHomeAction()
-    data object AcceptPlan : MyHomeAction()
+    data class AcceptPlan(val tasks: List<PlannedTask>) : MyHomeAction()
     data object DiscardPlan : MyHomeAction()
     data class DeleteItem(val id: String) : MyHomeAction()
     data class ConsentSend(val text: String) : MyHomeAction()
@@ -92,11 +92,11 @@ class MyHomeViewModel(
                 }
             }
             is MyHomeAction.GeneratePlan -> generatePlan(action.item)
-            MyHomeAction.AcceptPlan -> {
-                val preview = state.value.planPreview ?: return
+            is MyHomeAction.AcceptPlan -> {
+                val preview = _state.value.planPreview ?: return
                 viewModelScope.launch {
-                    homeLogics.addPlannedTasks(preview.itemId, preview.tasks)
-                    _state.update { it.copy(planPreview = null, message = "${preview.tasks.size} tasks added to your plan.") }
+                    homeLogics.addPlannedTasks(preview.itemId, action.tasks)
+                    _state.update { it.copy(planPreview = null, message = "${action.tasks.size} tasks added. Find them in Tasks.") }
                 }
             }
             MyHomeAction.DiscardPlan -> _state.update { it.copy(planPreview = null) }
@@ -116,7 +116,7 @@ class MyHomeViewModel(
     }
 
     private fun readLabel() {
-        val s = state.value
+        val s = _state.value
         if (s.labelPhoto == null && s.labelText.isBlank()) return
         _state.update { it.copy(busy = true, message = null) }
         if (s.labelPhoto != null) {

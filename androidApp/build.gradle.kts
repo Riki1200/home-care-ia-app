@@ -47,7 +47,7 @@ android {
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        applicationId = "com.homecare.app"
+        applicationId = "com.remeodev.homecareapp"
 
         versionCode = getVersionCode()
         versionName = getVersionName()

@@ -1,5 +1,6 @@
 package com.homecare.app.feature_scan_presentation.home
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,8 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -92,6 +97,7 @@ fun MyHomeScreen(
 
         if (state.items.isNotEmpty()) {
             Section(
+                modifier = Modifier.animateContentSize(),
                 title = "Inventory",
                 footer = "${state.items.size} items. Generate a maintenance plan to add recurring tasks.",
             ) {
@@ -158,6 +164,8 @@ private fun ItemCondition.tone(): Tone = when (this) {
 
 @Composable
 private fun PlanDialog(preview: PlanPreview, onAction: (MyHomeAction) -> Unit) {
+    // All suggested tasks start selected; tap to include or exclude.
+    val selected = remember(preview) { mutableStateListOf<Int>().apply { addAll(preview.tasks.indices) } }
     AlertDialog(
         onDismissRequest = { onAction(MyHomeAction.DiscardPlan) },
         shape = RoundedCornerShape(20.dp),
@@ -168,21 +176,43 @@ private fun PlanDialog(preview: PlanPreview, onAction: (MyHomeAction) -> Unit) {
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                preview.tasks.forEach { t ->
-                    Column {
-                        Text(t.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "${TaskScheduler.intervalLabel(t.intervalDays)} · ${if (t.diy) "DIY" else "Professional"}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        if (t.why.isNotBlank()) Text(t.why, style = MaterialTheme.typography.bodySmall)
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "Choose the tasks to schedule.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                preview.tasks.forEachIndexed { i, t ->
+                    val checked = i in selected
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(value = checked, role = Role.Checkbox) { on -> if (on) selected.add(i) else selected.remove(i) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(t.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${TaskScheduler.intervalLabel(t.intervalDays)} · ${if (t.diy) "DIY" else "Professional"}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (t.why.isNotBlank()) Text(t.why, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onAction(MyHomeAction.AcceptPlan) }) { Text("Add ${preview.tasks.size} tasks") } },
+        confirmButton = {
+            TextButton(
+                onClick = { onAction(MyHomeAction.AcceptPlan(selected.sorted().map { preview.tasks[it] })) },
+                enabled = selected.isNotEmpty(),
+            ) { Text(if (selected.size == 1) "Add 1 task" else "Add ${selected.size} tasks") }
+        },
         dismissButton = { TextButton(onClick = { onAction(MyHomeAction.DiscardPlan) }) { Text("Discard") } },
     )
 }
