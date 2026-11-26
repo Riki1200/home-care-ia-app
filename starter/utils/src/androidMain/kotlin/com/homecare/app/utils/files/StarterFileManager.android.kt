@@ -388,7 +388,7 @@ actual class StarterFileManager(
 
             val chooser = Intent.createChooser(sendIntent, null).apply {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                if (hostActivity !is Activity || hostActivity.isFinishing) {
+                if ( hostActivity.isFinishing) {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             }

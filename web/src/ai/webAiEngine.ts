@@ -103,10 +103,14 @@ export class WebAiEngine implements AiEngine {
   }
 
   async generate(request: AiRequest): Promise<AiResult<string>> {
-    if (request.mode === "ONLY_ON_DEVICE" && (await this.onDeviceStatus()) !== "AVAILABLE") {
+    const status = await this.onDeviceStatus();
+    if (request.mode === "ONLY_ON_DEVICE" && status !== "AVAILABLE") {
       throw new AiError("ON_DEVICE_UNAVAILABLE", "On-device model unavailable");
     }
-    const model = this.model(request.task, request.mode, request.temperature);
+    // If we already know Gemini Nano can't run, go straight to the cloud instead of letting the SDK
+    // probe the Prompt API again (that probe can stall in some Chrome builds).
+    const mode: AiMode = request.mode === "PREFER_ON_DEVICE" && status !== "AVAILABLE" ? "ONLY_IN_CLOUD" : request.mode;
+    const model = this.model(request.task, mode, request.temperature);
     // Single-turn request; the system instruction is inlined so it also applies on-device.
     const parts: Array<string | Part> = [`${request.system}\n\n${request.prompt}`];
     if (request.image) {
@@ -118,7 +122,7 @@ export class WebAiEngine implements AiEngine {
       result = await model.generateContent(parts);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      if (request.mode === "ONLY_ON_DEVICE") throw new AiError("ON_DEVICE_UNAVAILABLE", message);
+      if (mode === "ONLY_ON_DEVICE") throw new AiError("ON_DEVICE_UNAVAILABLE", message);
       throw new AiError("FAILURE", message);
     }
     const latencyMs = Math.round(performance.now() - started);
@@ -126,7 +130,7 @@ export class WebAiEngine implements AiEngine {
       ? result.response.inferenceSource === InferenceSource.ON_DEVICE
         ? "ON_DEVICE"
         : "CLOUD"
-      : request.mode === "ONLY_ON_DEVICE"
+      : mode === "ONLY_ON_DEVICE"
         ? "ON_DEVICE"
         : "CLOUD";
     let text: string;
