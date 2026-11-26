@@ -18,6 +18,8 @@ package com.homecare.app.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -122,53 +124,25 @@ fun ApplicationTheme(
             else -> lightScheme
         }
 
+    // Home Care type scale: Manrope is wide, so sizes are a step tighter than Material defaults.
+    val f = getAppFontFamily()
     val appTypography =
         Typography(
-            displayLarge = baselineTypography.displayLarge.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            displayMedium = baselineTypography.displayMedium.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            displaySmall = baselineTypography.displaySmall.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            headlineLarge = baselineTypography.headlineLarge.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            headlineMedium = baselineTypography.headlineMedium.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            headlineSmall = baselineTypography.headlineSmall.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            titleLarge = baselineTypography.titleLarge.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            titleMedium = baselineTypography.titleMedium.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            titleSmall = baselineTypography.titleSmall.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            bodyLarge = baselineTypography.bodyLarge.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            bodyMedium = baselineTypography.bodyMedium.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            bodySmall = baselineTypography.bodySmall.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            labelLarge = baselineTypography.labelLarge.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            labelMedium = baselineTypography.labelMedium.copy(
-                fontFamily = getAppFontFamily()
-            ),
-            labelSmall = baselineTypography.labelSmall.copy(
-                fontFamily = getAppFontFamily()
-            ),
+            displayLarge = baselineTypography.displayLarge.copy(fontFamily = f, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+            displayMedium = baselineTypography.displayMedium.copy(fontFamily = f, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+            displaySmall = baselineTypography.displaySmall.copy(fontFamily = f, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+            headlineLarge = baselineTypography.headlineLarge.copy(fontFamily = f, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+            headlineMedium = baselineTypography.headlineMedium.copy(fontFamily = f, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
+            headlineSmall = baselineTypography.headlineSmall.copy(fontFamily = f, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+            titleLarge = baselineTypography.titleLarge.copy(fontFamily = f, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold),
+            titleMedium = baselineTypography.titleMedium.copy(fontFamily = f, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+            titleSmall = baselineTypography.titleSmall.copy(fontFamily = f, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+            bodyLarge = baselineTypography.bodyLarge.copy(fontFamily = f, fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.sp),
+            bodyMedium = baselineTypography.bodyMedium.copy(fontFamily = f, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.sp),
+            bodySmall = baselineTypography.bodySmall.copy(fontFamily = f, fontSize = 12.5.sp, lineHeight = 17.sp, letterSpacing = 0.sp),
+            labelLarge = baselineTypography.labelLarge.copy(fontFamily = f, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+            labelMedium = baselineTypography.labelMedium.copy(fontFamily = f, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
+            labelSmall = baselineTypography.labelSmall.copy(fontFamily = f, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp),
         )
     MaterialTheme(
         colorScheme = colorScheme,
