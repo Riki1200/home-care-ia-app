@@ -1,6 +1,7 @@
 <p align="center"><img src="docs/images/hero.png" alt="Home Care: your home's private AI caretaker, shown on three iPhones with an on-device diagnosis, the home inventory and care tasks" width="100%"/></p>
 
 <h1 align="center">Home Care</h1>
+<p align="center"><b>Live web app: <a href="https://homecare-apps1.web.app">homecare-apps1.web.app</a></b></p>
 <p align="center"><b>Your home's private AI caretaker.</b><br/>
 Snap a photo of anything in your home and get an instant, private, on-device diagnosis and care plan.</p>
 
@@ -359,7 +360,7 @@ Tasks and the Privacy Router keep working; cloud-only features say why they're u
 
 ## For judges
 
-1. Open the web app (link to be added) in desktop Chrome. It works without the flag, using the
+1. Open the web app at [homecare-apps1.web.app](https://homecare-apps1.web.app) in desktop Chrome. It works without the flag, using the
    cloud fallback.
 2. In **My Home**, tap **Load demo home** to get an AC unit, fridge, water heater, inverter and
    batteries, water tank and roof, with realistic due dates.
