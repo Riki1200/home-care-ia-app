@@ -274,6 +274,6 @@ private fun ScanError.message(): String = when (this) {
     ScanError.BUSY -> "The on-device model is busy. Try again in a few seconds."
     ScanError.INVALID_RESPONSE -> "The model couldn't produce a valid answer. Try again."
     ScanError.CLOUD_SETUP ->
-        "The cloud model isn't available right now (the Firebase project isn't fully set up). On-device features keep working."
+        "The cloud model isn't available right now (service setup, quota or billing). On-device features keep working."
     ScanError.GENERIC -> "Something went wrong. Check your connection and try again."
 }

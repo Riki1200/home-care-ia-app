@@ -38,6 +38,7 @@ import com.google.firebase.ai.type.GenerateContentResponse
 import com.google.firebase.ai.type.JsonSchema
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 /**
@@ -172,7 +173,7 @@ class AndroidAiEngine(
                 throw e
             } catch (e: Exception) {
                 if (!e.isBusy()) throw AiError.Failure(e.message ?: "AI request failed", e)
-                delay(delayMs); delayMs *= 2
+                delay(delayMs.milliseconds); delayMs *= 2
             }
         }
         return try {

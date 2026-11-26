@@ -194,5 +194,9 @@ export function userMessage(e: unknown, hadPhoto: boolean): string {
         return "Firebase isn't configured for this build, so the cloud model can't be used.";
     }
   }
+  const text = e instanceof Error ? e.message : String(e);
+  if (/prepayment|credits are depleted|billing|RESOURCE_EXHAUSTED|quota|429|403|App Check|PERMISSION_DENIED/i.test(text)) {
+    return "The cloud model isn't available right now (service setup, quota or billing). On-device features keep working.";
+  }
   return "Something went wrong. Check your connection and try again.";
 }

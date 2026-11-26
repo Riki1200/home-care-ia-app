@@ -202,6 +202,10 @@ class ScanViewModel(
 /** 403 / disabled API / App Check problems: the user can't fix these by retrying. */
 internal fun Throwable.isCloudSetupProblem(): Boolean {
     val text = generateSequence(this) { it.cause }.joinToString(" ") { it.message.orEmpty() }
-    return listOf("403", "PERMISSION_DENIED", "has not been used in project", "App Check", "API key not valid", "SERVICE_DISABLED")
+    return listOf(
+        "403", "PERMISSION_DENIED", "has not been used in project", "App Check", "API key not valid", "SERVICE_DISABLED",
+        // Quota / billing on the Gemini Developer API project.
+        "prepayment", "credits are depleted", "billing", "RESOURCE_EXHAUSTED", "429", "quota",
+    )
         .any { text.contains(it, ignoreCase = true) }
 }
