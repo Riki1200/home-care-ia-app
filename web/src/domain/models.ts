@@ -82,3 +82,16 @@ export interface Settings {
   showDebug: boolean;
   onboarded: boolean;
 }
+
+export type TaskEventType = "CREATED" | "DONE" | "SNOOZED" | "REMOVED";
+
+/** One entry in a task's history (kept after the task is removed). */
+export interface TaskEvent {
+  id: string;
+  taskId: string;
+  itemId: string | null;
+  type: TaskEventType;
+  /** ISO date (YYYY-MM-DD). */
+  date: string;
+  title: string;
+}
