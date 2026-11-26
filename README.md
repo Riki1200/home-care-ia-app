@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/hero.png" alt="Home Care: your home's private AI caretaker, shown on three iPhones with an on-device diagnosis, the home inventory and care tasks" width="100%"/></p>
+
 <h1 align="center">Home Care</h1>
 <p align="center"><b>Your home's private AI caretaker.</b><br/>
 Snap a photo of anything in your home and get an instant, private, on-device diagnosis and care plan.</p>
@@ -12,6 +14,7 @@ Snap a photo of anything in your home and get an instant, private, on-device dia
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Why Home Care](#why-home-care)
 - [Features](#features)
 - [How hybrid inference is used](#how-hybrid-inference-is-used)
@@ -39,6 +42,15 @@ repair-vs-replace cost estimates, upgrade ideas and season checklists.
 > **Privacy promise:** Photos of your home never leave your device. Only anonymous text
 > descriptions go to the cloud, and only if you allow it.
 
+## Screenshots
+
+<p align="center"><img src="docs/images/gallery-ios.png" alt="iOS screens: onboarding, on-device diagnosis, home inventory, care tasks and privacy settings" width="100%"/></p>
+<p align="center"><img src="docs/images/gallery-android.png" alt="Android screens: model status, scan with example prompts, home inventory, tasks with undo and settings" width="100%"/></p>
+<p align="center"><img src="docs/images/platforms.png" alt="Home Care on the web, Android and iOS" width="100%"/></p>
+
+The diagnosis on iOS above is a real response from Apple Foundation Models through Firebase AI
+Logic, generated on device. Individual screenshots are in [docs/screenshots](docs/screenshots).
+
 ## Features
 
 | Feature | What it does | Inference mode | Android | iOS | Web |
@@ -51,7 +63,15 @@ repair-vs-replace cost estimates, upgrade ideas and season checklists.
 | **Repair or Replace?** | Cost ranges (clearly labeled estimates), recommendation, up to 3 upgrades, safety notes; text only | `PREFER_IN_CLOUD` | Planned | Planned | Planned |
 | **Season Mode** | Hurricane, rainy season and power-outage checklists personalized from the inventory | `PREFER_IN_CLOUD` | Planned | Planned | Planned |
 
-Every AI result shows which model answered: **On-device** or **Cloud**. A debug panel
+Every AI result shows which model answered: **On-device** or **Cloud**.
+
+**Interaction details**
+
+- **Onboarding:** three swipeable pages: what the app does, the privacy promise, and the on-device model status with a download button.
+- **Scan:** tappable example prompts, a step-by-step progress card while the model works, and an animated result that scrolls into view with haptic feedback.
+- **Tasks:** a home-health summary with animated progress, swipe right to complete or left to snooze, animated rows, and an undo bar after every action.
+- **Maintenance plan:** pick which suggested tasks to schedule before adding them.
+- **Settings:** saved on the device (DataStore on mobile, localStorage on the web). A debug panel
 (Settings → *Show AI debug panel*) logs the source and latency of each call.
 
 ## How hybrid inference is used
@@ -326,6 +346,14 @@ xcrun simctl launch --console-pty booted com.remeodev.homecareapp -aiSelfTest
 # [AiSelfTest] {"item":"Air conditioning unit", "action":"call_pro", ...}
 ```
 
+**Screenshot mode (iOS):** launch arguments open a tab with the sample home and can auto-run a
+scan, which is how the images in this README were produced:
+
+```bash
+xcrun simctl launch booted com.remeodev.homecareapp -hcScreenshot -hcTab TASKS
+xcrun simctl launch booted com.remeodev.homecareapp -hcScreenshot -hcTab SCAN -hcScanText "The AC unit drips water and smells musty"
+```
+
 **Offline test:** turn on airplane mode on a device with an on-device model. Scan, Inventory,
 Tasks and the Privacy Router keep working; cloud-only features say why they're unavailable.
 
@@ -354,7 +382,6 @@ Tasks and the Privacy Router keep working; cloud-only features say why they're u
   guardrail setting; devices use the default.
 - **Web:** on-device inference needs desktop Chrome 139 or newer with a flag; the model download
   can take several minutes.
-- Settings are not persisted yet.
 
 ## Pre-existing code and AI assistance
 

@@ -21,6 +21,8 @@ export default function App() {
   const onboarded = useStore((s) => s.settings.onboarded);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("scan");
   const online = useOnline();
+  // ?screenshot hides setup banners for marketing screenshots.
+  const screenshot = new URLSearchParams(location.search).has("screenshot");
   if (!onboarded) return <Onboarding />;
   const Page = TABS.find((t) => t.id === tab)!.page;
 
@@ -40,10 +42,10 @@ export default function App() {
       </nav>
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-8 pb-28 md:px-10 md:pt-14">
         {!online && <div className="mb-6"><Banner title="Offline" tone="caution">On-device features keep working. Cloud features will wait until you're back online.</Banner></div>}
-        {!isFirebaseConfigured && (
+        {!isFirebaseConfigured && !screenshot && (
           <div className="mb-6"><Banner title="Demo mode" tone="caution">Firebase isn't configured for this build (see web/.env.example). Inventory and tasks work; AI calls need Firebase.</Banner></div>
         )}
-        <Page />
+        <div key={tab} className="animate-rise"><Page /></div>
       </main>
     </div>
   );

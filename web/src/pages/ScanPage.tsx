@@ -79,6 +79,13 @@ export function ScanPage() {
           className="w-full rounded-2xl border border-line bg-card p-4 focus:outline-2 focus:outline-primary" />
       </label>
 
+      {!photo && !note && (
+        <div className="-mt-4 flex flex-wrap gap-2">
+          {["The AC drips water and smells musty", "Inverter battery looks swollen", "Brown stain on the ceiling after rain"].map((s) => (
+            <button key={s} onClick={() => setNote(s)} className="rounded-xl border border-line bg-card px-3 py-2 text-sm hover:border-primary hover:text-primary">{s}</button>
+          ))}
+        </div>
+      )}
       <Button onClick={analyze} disabled={busy || (!photo && !note.trim())} className="w-full">
         {busy ? "Analyzing" : "Diagnose"}
       </Button>
@@ -89,7 +96,7 @@ export function ScanPage() {
         </Banner>
       )}
       {result && (
-        <div className="space-y-3">
+        <div className="animate-rise space-y-3">
           <DiagnosisCard d={result.value} source={result.source} latencyMs={result.latencyMs} />
           <div className="grid grid-cols-2 gap-3">
             <Button variant="secondary" disabled={saved.task}
