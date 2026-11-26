@@ -9,10 +9,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -56,12 +56,11 @@ fun WorkingCard(title: String, steps: List<String>, modifier: Modifier = Modifie
     }
 }
 
-/** Tappable examples that fill a text field. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Tappable examples that fill a text field, in one horizontally scrolling row. */
 @Composable
 fun SuggestionRow(suggestions: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        suggestions.forEach { s ->
+    LazyRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(suggestions) { s ->
             SuggestionChip(
                 onClick = { onPick(s) },
                 label = { Text(s, style = MaterialTheme.typography.labelLarge) },

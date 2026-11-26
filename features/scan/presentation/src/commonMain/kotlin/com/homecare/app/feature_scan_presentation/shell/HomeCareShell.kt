@@ -12,6 +12,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CenterFocusWeak
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WbCloudy
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CenterFocusWeak
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.WbCloudy
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
@@ -24,7 +46,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,15 +70,21 @@ import com.mohamedrejeb.calf.ui.uikit.UIKitImage
 import com.mohamedrejeb.calf.sf.symbols.SFSymbol
 
 /**
- * [iosSymbol]/[iosSelectedSymbol] are SF Symbols used only by the native iOS tab bar
- * (UITabBar is laid out around a symbol). Android tabs are text only.
+ * Navigation symbols: SF Symbols in the native iOS tab bar, Material outlined icons on Android.
+ * They are the only icons in the app (navigation bars are designed around them).
  */
-enum class HomeCareTab(val title: String, val iosSymbol: String, val iosSelectedSymbol: String) {
-    SCAN("Scan", SFSymbol.cameraViewfinder, SFSymbol.cameraViewfinder),
-    HOME("My Home", SFSymbol.house, SFSymbol.houseFill),
-    TASKS("Tasks", SFSymbol.checklist, SFSymbol.checklist),
-    SEASONS("Seasons", SFSymbol.cloudSun, SFSymbol.cloudSunFill),
-    SETTINGS("Settings", SFSymbol.gearshape, SFSymbol.gearshapeFill),
+enum class HomeCareTab(
+    val title: String,
+    val iosSymbol: String,
+    val iosSelectedSymbol: String,
+    val androidIcon: ImageVector,
+    val androidSelectedIcon: ImageVector,
+) {
+    SCAN("Scan", SFSymbol.cameraViewfinder, SFSymbol.cameraViewfinder, Icons.Outlined.CenterFocusWeak, Icons.Filled.CenterFocusWeak),
+    HOME("My Home", SFSymbol.house, SFSymbol.houseFill, Icons.Outlined.Home, Icons.Filled.Home),
+    TASKS("Tasks", SFSymbol.checklist, SFSymbol.checklist, Icons.Outlined.Checklist, Icons.Filled.Checklist),
+    SEASONS("Seasons", SFSymbol.cloudSun, SFSymbol.cloudSunFill, Icons.Outlined.WbCloudy, Icons.Filled.WbCloudy),
+    SETTINGS("Settings", SFSymbol.gearshape, SFSymbol.gearshapeFill, Icons.Outlined.Settings, Icons.Filled.Settings),
 }
 
 /**
@@ -102,30 +129,48 @@ private fun MainTabs() {
     val tab = HomeCareTab.entries[selected]
     val primary = MaterialTheme.colorScheme.primary
     val background = MaterialTheme.colorScheme.background
+    // Android: large title that collapses on scroll (one behavior per tab so each starts expanded).
+    val scrollBehavior = key(tab) { TopAppBarDefaults.exitUntilCollapsedScrollBehavior() }
 
     AdaptiveScaffold(
+        modifier = if (isIos) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = background,
         topBar = {
-            AdaptiveTopBar(
-                title = { Text(tab.title, fontWeight = FontWeight.Bold) },
-                actions = {
-                    if (tab == HomeCareTab.HOME) {
-                        TextButton(onClick = { addItemRequests++ }) { Text("Add item", fontWeight = FontWeight.SemiBold) }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = background, titleContentColor = primary),
-                iosTitle = tab.title,
-                iosTrailingItems = if (tab == HomeCareTab.HOME) {
-                    listOf(UIKitUIBarButtonItem.title(title = "Add", onClick = { addItemRequests++ }))
-                } else {
-                    emptyList()
-                },
-                iosConfiguration = UIKitNavigationBarConfiguration(prefersLargeTitles = true),
-            )
+            if (isIos) {
+                AdaptiveTopBar(
+                    iosTitle = tab.title,
+                    iosTrailingItems = if (tab == HomeCareTab.HOME) {
+                        listOf(UIKitUIBarButtonItem.title(title = "Add", onClick = { addItemRequests++ }))
+                    } else {
+                        emptyList()
+                    },
+                    iosConfiguration = UIKitNavigationBarConfiguration(prefersLargeTitles = true),
+                )
+            } else {
+                LargeTopAppBar(
+                    title = { Text(tab.title, fontWeight = FontWeight.ExtraBold) },
+                    actions = {
+                        if (tab == HomeCareTab.HOME) {
+                            FilledTonalButton(onClick = { addItemRequests++ }, modifier = Modifier.padding(end = 8.dp)) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Add item")
+                            }
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    ),
+                )
+            }
         },
         bottomBar = {
             AdaptiveNavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                tonalElevation = 0.dp,
                 iosItems = HomeCareTab.entries.map {
                     UIKitUITabBarItem(
                         title = it.title,
@@ -138,21 +183,25 @@ private fun MainTabs() {
                 iosConfiguration = UIKitTabBarConfiguration(selectedItemColor = primary),
             ) {
                 HomeCareTab.entries.forEachIndexed { index, t ->
+                    val isSelected = selected == index
                     NavigationBarItem(
-                        selected = selected == index,
+                        selected = isSelected,
                         onClick = { selected = index },
-                        // Text-only tabs: the label sits inside the selection indicator.
-                        icon = {
+                        icon = { Icon(if (isSelected) t.androidSelectedIcon else t.androidIcon, contentDescription = null) },
+                        label = {
                             Text(
                                 t.title,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected == index) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                             )
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = primary,
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedTextColor = primary,
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                     )
                 }
@@ -160,32 +209,34 @@ private fun MainTabs() {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
-        // Crossfade between tabs.
-        AnimatedContent(
-            targetState = tab,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
-        ) { current ->
-            when (current) {
-                HomeCareTab.SCAN -> ScanScreen(contentPadding = padding)
-                HomeCareTab.HOME -> MyHomeScreen(contentPadding = padding, addItemRequests = addItemRequests)
-                HomeCareTab.TASKS -> TasksScreen(contentPadding = padding)
-                HomeCareTab.SEASONS -> SeasonsScreen(contentPadding = padding)
-                HomeCareTab.SETTINGS -> SettingsScreen(contentPadding = padding)
+            // Crossfade between tabs.
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
+            ) { current ->
+                when (current) {
+                    HomeCareTab.SCAN -> ScanScreen(contentPadding = padding)
+                    HomeCareTab.HOME -> MyHomeScreen(contentPadding = padding, addItemRequests = addItemRequests)
+                    HomeCareTab.TASKS -> TasksScreen(contentPadding = padding)
+                    HomeCareTab.SEASONS -> SeasonsScreen(contentPadding = padding)
+                    HomeCareTab.SETTINGS -> SettingsScreen(contentPadding = padding)
+                }
             }
-        }
-        // Content fades out under the top bar (the native iOS 26 bar has no background of its own).
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(padding.calculateTopPadding() + 16.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to background,
-                        0.82f to background,
-                        1f to background.copy(alpha = 0f),
-                    ),
-                ),
-        )
+            if (isIos) {
+                // Content fades out under the native iOS 26 bar, which has no background of its own.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(padding.calculateTopPadding() + 16.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to background,
+                                0.82f to background,
+                                1f to background.copy(alpha = 0f),
+                            ),
+                        ),
+                )
+            }
         }
     }
 }

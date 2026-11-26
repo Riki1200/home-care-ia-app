@@ -161,8 +161,9 @@ fun Banner(
                 Spacer(Modifier.height(2.dp))
             }
             Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-            if (action != null) action()
         }
+        // Action sits inline on the right, vertically centered.
+        if (action != null) Box(Modifier.align(Alignment.CenterVertically)) { action() }
     }
 }
 

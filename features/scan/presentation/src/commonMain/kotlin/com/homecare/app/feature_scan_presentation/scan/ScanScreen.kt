@@ -101,12 +101,6 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, conten
             .padding(horizontal = Spacing.screen, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.section),
     ) {
-        Text(
-            "Photograph or describe anything in your home to get a diagnosis and a care plan.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         ModelStatusCard(
             status = state.modelStatus,
             downloadProgress = state.downloadProgress,
@@ -237,8 +231,8 @@ private fun PhotoArea(photo: ByteArray?, pickerSupported: Boolean, onPick: () ->
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(150.dp)
-                .padding(12.dp)
+                .height(112.dp)
+                .padding(10.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
