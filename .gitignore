@@ -44,3 +44,8 @@ iosApp/iosApp/GoogleService-Info.plist
 .firebase/
 .claude/settings.local.json
 node_modules/
+
+# Release signing (never commit)
+keystore.properties
+*.jks
+*.keystore
