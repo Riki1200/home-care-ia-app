@@ -1,7 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "kmp-starter-icon-iOS-Default-1024x1024@1x.png",
+      "filename" : "homecare-icon-default.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -13,7 +13,7 @@
           "value" : "dark"
         }
       ],
-      "filename" : "kmp-starter-icon-iOS-Dark-1024x1024@1x.png",
+      "filename" : "homecare-icon-dark.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -25,7 +25,7 @@
           "value" : "tinted"
         }
       ],
-      "filename" : "kmp-starter-icon-iOS-TintedLight-1024x1024@1x.png",
+      "filename" : "homecare-icon-tinted.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"

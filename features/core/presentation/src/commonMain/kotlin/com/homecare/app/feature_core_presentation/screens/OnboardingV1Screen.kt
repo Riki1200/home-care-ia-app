@@ -71,7 +71,7 @@ import com.homecare.app.feature_core_presentation.viewmodels.OnboardingActions
 import com.homecare.app.feature_core_presentation.viewmodels.OnboardingEvents
 import com.homecare.app.feature_core_presentation.viewmodels.OnboardingViewModel
 import com.homecare.app.feature_resources.Res
-import com.homecare.app.feature_resources.compose_multiplatform
+import com.homecare.app.feature_resources.homecare_logo
 import com.homecare.app.feature_resources.starter_onboarding_continue
 import com.homecare.app.feature_resources.starter_onboarding_slide_1_description
 import com.homecare.app.feature_resources.starter_onboarding_slide_1_title
@@ -227,14 +227,14 @@ private fun OnboardingV1ScreenContent(
                 when (currentSlide) {
 
                     1 -> Slide(
-                        image = Res.drawable.compose_multiplatform,
+                        image = Res.drawable.homecare_logo,
                         title = Res.string.starter_onboarding_slide_1_title,
                         description = Res.string.starter_onboarding_slide_1_description,
                         onContinueClick = onContinueClick,
                     )
 
                     2 -> Slide(
-                        image = Res.drawable.compose_multiplatform,
+                        image = Res.drawable.homecare_logo,
                         title = Res.string.starter_onboarding_slide_2_title,
                         description = Res.string.starter_onboarding_slide_2_description,
                         onContinueClick = onContinueClick,

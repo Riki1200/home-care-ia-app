@@ -37,7 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.homecare.app.feature_core_presentation.viewmodels.SplashEvents
 import com.homecare.app.feature_core_presentation.viewmodels.SplashViewModel
 import com.homecare.app.feature_resources.Res
-import com.homecare.app.feature_resources.compose_multiplatform
+import com.homecare.app.feature_resources.homecare_logo
 import com.homecare.app.ui_utils.side_effects.ObserveAsEvents
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -98,7 +98,7 @@ fun SplashScreenContent(
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(Res.drawable.compose_multiplatform),
+            painter = painterResource(Res.drawable.homecare_logo),
             contentDescription = "Logo",
             modifier = Modifier
                 .size(150.dp)

@@ -30,7 +30,7 @@ import com.homecare.app.feature_purchases_presentation.ui.screens.Paywalls
 import com.homecare.app.feature_purchases_presentation.ui.screens.paywalls.PaywallV1UiContent
 import com.homecare.app.feature_purchases_presentation.ui.screens.paywalls.PurchaseFeature
 import com.homecare.app.feature_resources.Res
-import com.homecare.app.feature_resources.compose_multiplatform
+import com.homecare.app.feature_resources.homecare_logo
 import com.homecare.app.feature_resources.paywall_v1_btn_continue
 import com.homecare.app.feature_resources.paywall_v1_btn_trial
 import com.homecare.app.feature_resources.paywall_v1_faqs_title
@@ -59,7 +59,7 @@ internal fun starterDefaultPaywallV1(): Paywalls =
     Paywalls.V1(
         ui =
             PaywallV1UiContent(
-                heroImage = Res.drawable.compose_multiplatform,
+                heroImage = Res.drawable.homecare_logo,
                 title = Res.string.paywall_v1_title,
                 productsNotFoundTitle = Res.string.starter_purchases_products_not_found,
                 tryAgainButtonText = Res.string.starter_purchases_error_button_try_again,
