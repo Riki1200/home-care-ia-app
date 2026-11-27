@@ -36,6 +36,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -94,13 +99,21 @@ private fun ScanContent(
     val picker = rememberImagePicker { onAction(ScanAction.PhotoPicked(it)) }
     val scroll = rememberScrollState()
     val haptics = LocalHapticFeedback.current
-    // When a result (or the progress card) appears, bring it into view.
+    // Top of the result card inside the scrolling content, and the space taken by the top bar.
+    var resultTop by remember { mutableIntStateOf(-1) }
+    val density = LocalDensity.current
+    val topInset = with(density) { (contentPadding.calculateTopPadding() + 12.dp).roundToPx() }
+    // When a result (or the progress card) appears, bring it into view. A result is shown from
+    // its top (item name and On-device / Cloud label); progress and errors follow the bottom.
     LaunchedEffect(state.result, state.isAnalyzing, state.error) {
         if (state.result == null && !state.isAnalyzing && state.error == null) return@LaunchedEffect
         if (state.result != null) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         // Follow the content while the card expands (its height grows during the animation).
         withTimeoutOrNull(1500) {
-            snapshotFlow { scroll.maxValue }.collect { scroll.animateScrollTo(it) }
+            snapshotFlow { scroll.maxValue to resultTop }.collect { (max, top) ->
+                val target = if (state.result != null && top >= 0) (top - topInset).coerceIn(0, max) else max
+                scroll.animateScrollTo(target)
+            }
         }
     }
     Column(
@@ -182,6 +195,7 @@ private fun ScanContent(
         }
 
         AnimatedVisibility(
+            modifier = Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() },
             visible = state.result != null,
             enter = fadeIn(tween(350)) + slideInVertically(tween(450)) { it / 4 },
             exit = fadeOut(tween(150)),

@@ -49,3 +49,6 @@ node_modules/
 keystore.properties
 *.jks
 *.keystore
+
+# Demo video (uploaded to YouTube, too large for the repo)
+docs/demo/*.mp4

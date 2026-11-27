@@ -45,12 +45,16 @@ repair-vs-replace cost estimates, upgrade ideas and season checklists.
 
 ## Screenshots
 
-<p align="center"><img src="docs/images/gallery-ios.png" alt="iOS screens: onboarding, on-device diagnosis, home inventory, care tasks and privacy settings" width="100%"/></p>
-<p align="center"><img src="docs/images/gallery-android.png" alt="Android screens: model status, scan with example prompts, home inventory, tasks with undo and settings" width="100%"/></p>
+<p align="center"><img src="docs/images/gallery-ios.png" alt="iOS screens: on-device diagnosis, Repair or replace advice, a hurricane Season Mode checklist, the care graph and the Privacy Router consent dialog" width="100%"/></p>
+<p align="center"><img src="docs/images/gallery-android.png" alt="Android screens: home inventory, care graph, tasks with undo, consent before the cloud and privacy settings" width="100%"/></p>
 <p align="center"><img src="docs/images/platforms.png" alt="Home Care on the web, Android and iOS" width="100%"/></p>
 
-The diagnosis on iOS above is a real response from Apple Foundation Models through Firebase AI
-Logic, generated on device. Individual screenshots are in [docs/screenshots](docs/screenshots).
+The diagnosis, Repair or Replace advice and hurricane checklist on iOS above are real responses
+from Apple Foundation Models through Firebase AI Logic, generated on the device. Individual
+screenshots are in [docs/screenshots](docs/screenshots).
+
+**Demo video (2:30):** *(YouTube link)*. The script and shot list are in
+[docs/demo/VIDEO_SCRIPT.md](docs/demo/VIDEO_SCRIPT.md).
 
 ## Features
 
