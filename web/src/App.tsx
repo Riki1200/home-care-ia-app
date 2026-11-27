@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { isFirebaseConfigured } from "./firebase/app";
 import { HomePage } from "./pages/HomePage";
 import { Onboarding } from "./pages/Onboarding";
@@ -6,6 +5,7 @@ import { ScanPage } from "./pages/ScanPage";
 import { SeasonsPage } from "./pages/SeasonsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
+import { sessions, useSession } from "./store/session";
 import { useStore } from "./store/store";
 import { Banner, useOnline } from "./ui/components";
 
@@ -19,12 +19,14 @@ const TABS = [
 
 export default function App() {
   const onboarded = useStore((s) => s.settings.onboarded);
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("scan");
+  // The open tab is remembered, so a reload returns to it.
+  const tab = useSession((s) => s.tab);
+  const setTab = sessions.setTab;
   const online = useOnline();
   // ?screenshot hides setup banners for marketing screenshots.
   const screenshot = new URLSearchParams(location.search).has("screenshot");
   if (!onboarded) return <Onboarding />;
-  const Page = TABS.find((t) => t.id === tab)!.page;
+  const Page = (TABS.find((t) => t.id === tab) ?? TABS[0]).page;
 
   return (
     <div className="min-h-screen md:flex">

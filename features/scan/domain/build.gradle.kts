@@ -59,6 +59,7 @@ kotlin {
                 implementation(libs.kotlin.stdlib)
                 api(projects.features.core.domain)
                 api(libs.kotlinx.datetime)
+                implementation(libs.kotlinx.serialization.json)
             }
         }
 

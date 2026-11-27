@@ -40,6 +40,10 @@ import androidx.compose.ui.Modifier
 import com.homecare.app.feature_scan_domain.settings.SettingsStore
 import com.homecare.app.feature_scan_presentation.onboarding.OnboardingScreen
 import org.koin.compose.koinInject
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.homecare.app.feature_scan_presentation.session.AppLifecycle
+import com.homecare.app.feature_scan_presentation.session.TabMemory
 import androidx.compose.runtime.LaunchedEffect
 import com.homecare.app.feature_scan_domain.logics.HomeLogics
 import androidx.compose.material3.MaterialTheme
@@ -122,9 +126,16 @@ fun HomeCareShell(settingsStore: SettingsStore = koinInject(), homeLogics: HomeL
 @OptIn(ExperimentalCalfUiApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun MainTabs() {
-    var selected by rememberSaveable {
-        mutableIntStateOf(ScreenshotMode.value("-hcTab")?.let { name -> HomeCareTab.entries.indexOfFirst { it.name == name } }?.takeIf { it >= 0 } ?: 0)
-    }
+    // The open tab is persisted, so reopening the app returns to it.
+    val tabMemory = koinInject<TabMemory>()
+    val remembered by tabMemory.tab.collectAsState()
+    LaunchedEffect(Unit) { ScreenshotMode.value("-hcTab")?.let(tabMemory::select) }
+    val selected = HomeCareTab.entries.indexOfFirst { it.name == remembered }.takeIf { it >= 0 } ?: 0
+    val select: (Int) -> Unit = { tabMemory.select(HomeCareTab.entries[it].name) }
+
+    // Lets work that failed while the app was in the background retry when it returns.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { AppLifecycle.onBackground() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { AppLifecycle.onForeground() }
     var addItemRequests by rememberSaveable { mutableIntStateOf(0) }
     val tab = HomeCareTab.entries[selected]
     val primary = MaterialTheme.colorScheme.primary
@@ -179,14 +190,14 @@ private fun MainTabs() {
                     )
                 },
                 iosSelectedIndex = selected,
-                iosOnItemSelected = { selected = it },
+                iosOnItemSelected = select,
                 iosConfiguration = UIKitTabBarConfiguration(selectedItemColor = primary),
             ) {
                 HomeCareTab.entries.forEachIndexed { index, t ->
                     val isSelected = selected == index
                     NavigationBarItem(
                         selected = isSelected,
-                        onClick = { selected = index },
+                        onClick = { select(index) },
                         icon = { Icon(if (isSelected) t.androidSelectedIcon else t.androidIcon, contentDescription = null) },
                         label = {
                             Text(

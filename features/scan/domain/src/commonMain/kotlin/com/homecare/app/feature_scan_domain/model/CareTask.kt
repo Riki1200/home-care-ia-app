@@ -1,6 +1,7 @@
 package com.homecare.app.feature_scan_domain.model
 
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
 
 data class CareTask(
     val id: String,
@@ -16,6 +17,7 @@ data class CareTask(
 )
 
 /** A task suggested by the AI maintenance plan, before it is saved. */
+@Serializable
 data class PlannedTask(
     val title: String,
     val intervalDays: Int,

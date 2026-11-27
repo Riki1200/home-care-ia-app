@@ -3,7 +3,7 @@ import { DUE_OFFSETS, demoHome } from "../domain/demoHome";
 import type { CareTask, DebugEntry, Diagnosis, HomeItem, LabelReading, PlannedTask, Settings, TaskEvent, TaskEventType } from "../domain/models";
 import { TaskScheduler, addDays, today } from "../domain/scheduler";
 
-/** Local-first store: everything stays in this browser (text only; photos are never stored). */
+/** Local-first store: inventory, tasks and settings stay in this browser. Draft photos live only in the session store (store/session.ts) until a scan is finished. */
 interface State {
   items: HomeItem[];
   tasks: CareTask[];

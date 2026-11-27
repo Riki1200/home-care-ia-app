@@ -107,7 +107,7 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, conten
             onDownload = { onAction(ScanAction.DownloadModel) },
         )
 
-        Section(title = "Photo", footer = "The photo is analyzed on this device and is never stored or uploaded.") {
+        Section(title = "Photo", footer = "The photo is analyzed on this device and never uploaded. It is kept privately until you start a new scan.") {
             PhotoArea(
                 photo = state.photo,
                 pickerSupported = picker.isSupported,
@@ -193,6 +193,7 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, conten
                         modifier = Modifier.weight(1f),
                     )
                 }
+                QuietButton("New scan", { onAction(ScanAction.StartOver) })
             }
           }
         }

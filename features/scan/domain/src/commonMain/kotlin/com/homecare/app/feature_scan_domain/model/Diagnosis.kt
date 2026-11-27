@@ -1,5 +1,8 @@
 package com.homecare.app.feature_scan_domain.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class Diagnosis(
     val item: String,
     val category: ItemCategory,

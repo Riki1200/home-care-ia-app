@@ -164,8 +164,8 @@ private fun ItemCondition.tone(): Tone = when (this) {
 
 @Composable
 private fun PlanDialog(preview: PlanPreview, onAction: (MyHomeAction) -> Unit) {
-    // All suggested tasks start selected; tap to include or exclude.
-    val selected = remember(preview) { mutableStateListOf<Int>().apply { addAll(preview.tasks.indices) } }
+    // All suggested tasks start selected; tap to include or exclude. Kept in the session.
+    val selected = preview.selected
     AlertDialog(
         onDismissRequest = { onAction(MyHomeAction.DiscardPlan) },
         shape = RoundedCornerShape(20.dp),
@@ -188,7 +188,7 @@ private fun PlanDialog(preview: PlanPreview, onAction: (MyHomeAction) -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .toggleable(value = checked, role = Role.Checkbox) { on -> if (on) selected.add(i) else selected.remove(i) }
+                            .toggleable(value = checked, role = Role.Checkbox) { onAction(MyHomeAction.TogglePlanTask(i)) }
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
@@ -209,7 +209,7 @@ private fun PlanDialog(preview: PlanPreview, onAction: (MyHomeAction) -> Unit) {
         },
         confirmButton = {
             TextButton(
-                onClick = { onAction(MyHomeAction.AcceptPlan(selected.sorted().map { preview.tasks[it] })) },
+                onClick = { onAction(MyHomeAction.AcceptPlan) },
                 enabled = selected.isNotEmpty(),
             ) { Text(if (selected.size == 1) "Add 1 task" else "Add ${selected.size} tasks") }
         },
@@ -262,7 +262,7 @@ private fun AddItemDialog(state: MyHomeState, onAction: (MyHomeAction) -> Unit) 
                     state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                 }
             } else {
-                LabelReview(preview, onSave = { onAction(MyHomeAction.SaveLabel(it)) })
+                LabelReview(preview, onEdit = { onAction(MyHomeAction.EditLabel(it)) }, onSave = { onAction(MyHomeAction.SaveLabel(it)) })
             }
         },
         confirmButton = {
@@ -278,19 +278,22 @@ private fun AddItemDialog(state: MyHomeState, onAction: (MyHomeAction) -> Unit) 
 }
 
 @Composable
-private fun LabelReview(preview: LabelPreview, onSave: (LabelReading) -> Unit) {
-    var name by remember(preview) { mutableStateOf(preview.reading.name) }
-    var brand by remember(preview) { mutableStateOf(preview.reading.brand.orEmpty()) }
-    var model by remember(preview) { mutableStateOf(preview.reading.model.orEmpty()) }
-    var year by remember(preview) { mutableStateOf(preview.reading.manufactureYear?.toString().orEmpty()) }
+private fun LabelReview(preview: LabelPreview, onEdit: (LabelReading) -> Unit, onSave: (LabelReading) -> Unit) {
+    // Edits are kept in the session so they survive leaving the screen. The name field may be
+    // blank while editing; the AI's name is used if it is left empty.
+    val r = preview.reading
+    var name by remember { mutableStateOf(r.name) }
+    val brand = r.brand.orEmpty()
+    val model = r.model.orEmpty()
+    val year = r.manufactureYear?.toString().orEmpty()
     val field: @Composable (String, String, (String) -> Unit) -> Unit = { label, value, onChange ->
         OutlinedTextField(value, onChange, label = { Text(label) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        field("Name", name) { name = it }
-        field("Brand", brand) { brand = it }
-        field("Model", model) { model = it }
-        field("Year made", year) { year = it.filter(Char::isDigit).take(4) }
+        field("Name", name) { name = it; if (it.isNotBlank()) onEdit(r.copy(name = it)) }
+        field("Brand", brand) { onEdit(r.copy(brand = it.ifEmpty { null })) }
+        field("Model", model) { onEdit(r.copy(model = it.ifEmpty { null })) }
+        field("Year made", year) { onEdit(r.copy(manufactureYear = it.filter(Char::isDigit).take(4).toIntOrNull())) }
         Spacer(Modifier.height(4.dp))
         PrimaryButton(
             text = "Save item",
