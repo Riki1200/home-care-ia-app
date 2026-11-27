@@ -1,0 +1,14 @@
+{
+  "parameters": {
+    "cloud_model_name": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "description": "Cloud model used by Firebase AI Logic (Gemini Developer API) on Android, iOS and web.",
+      "valueType": "STRING"
+    },
+    "cloud_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Kill switch. false makes every AI feature run on-device only (e.g. during a quota or billing problem).",
+      "valueType": "BOOLEAN"
+    }
+  }
+}

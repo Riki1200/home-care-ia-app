@@ -1,6 +1,10 @@
 package com.homecare.app.feature_scan_domain.logics
 
 import com.homecare.app.feature_scan_domain.model.CareTask
+import com.homecare.app.feature_scan_domain.model.ChecklistItem
+import com.homecare.app.feature_scan_domain.model.Priority
+import com.homecare.app.feature_scan_domain.model.Season
+import kotlinx.coroutines.flow.first
 import com.homecare.app.feature_scan_domain.model.Diagnosis
 import com.homecare.app.feature_scan_domain.model.HomeItem
 import com.homecare.app.feature_scan_domain.model.ItemCategory
@@ -82,6 +86,42 @@ class HomeLogics(private val repository: HomeRepository) {
         repository.saveTask(task)
         repository.addEvent(event(task, TaskEventType.CREATED, today))
         return task
+    }
+
+    /**
+     * One-time task from a Season Mode checklist step, due by priority (high 3 days, medium 7,
+     * low 14). Linked to the inventory item it mentions, so it appears under it in the care graph.
+     */
+    suspend fun addChecklistTask(step: ChecklistItem, season: Season): CareTask {
+        val today = TaskScheduler.today()
+        val itemId = step.itemRef?.let { ref -> matchItem(repository.items.first(), ref)?.id }
+        val task = CareTask(
+            id = newId(),
+            itemId = itemId,
+            title = step.title,
+            intervalDays = 0,
+            diy = true,
+            why = "${season.title} preparation",
+            nextDue = TaskScheduler.firstDue(today, 0, when (step.priority) {
+                Priority.HIGH -> 3
+                Priority.MEDIUM -> 7
+                Priority.LOW -> 14
+            }),
+            lastDone = null,
+            completed = false,
+        )
+        repository.saveTask(task)
+        repository.addEvent(event(task, TaskEventType.CREATED, today))
+        return task
+    }
+
+    /** The model writes item names loosely ("water tank" for "Water tank (cistern)"). */
+    internal fun matchItem(items: List<HomeItem>, ref: String): HomeItem? {
+        val r = ref.trim().lowercase()
+        if (r.isEmpty()) return null
+        return items.firstOrNull { it.name.lowercase() == r }
+            ?: items.firstOrNull { val n = it.name.lowercase(); n.contains(r) || r.contains(n) }
+            ?: items.firstOrNull { item -> item.name.lowercase().split(' ', '(', ')', '+').filter { it.length > 3 }.any { it in r } }
     }
 
     private fun event(task: CareTask, type: TaskEventType, date: LocalDate) =

@@ -61,8 +61,9 @@ Logic, generated on device. Individual screenshots are in [docs/screenshots](doc
 | **Maintenance plan** | Up to 6 recurring tasks per item for a tropical, hurricane-prone climate with frequent outages | `PREFER_ON_DEVICE` | Done | Done | Done |
 | **Tasks** | Due dates, overdue/today/soon status, done (recurring tasks roll over), snooze | local | Done | Done | Done |
 | **Privacy Router** | On-device check for addresses, names, ID numbers, valuables, security or health details before any text goes to the cloud; offers a redacted version | `ONLY_ON_DEVICE` | Done | Done | Done |
-| **Repair or Replace?** | Cost ranges (clearly labeled estimates), recommendation, up to 3 upgrades, safety notes; text only | `PREFER_IN_CLOUD` | Planned | Planned | Planned |
-| **Season Mode** | Hurricane, rainy season and power-outage checklists personalized from the inventory | `PREFER_IN_CLOUD` | Planned | Planned | Planned |
+| **Repair or Replace?** | From a scan result or any inventory item: recommendation, repair and replacement cost ranges (labeled as estimates, in your currency), up to 3 upgrades that save energy, water or money, and safety notes. Text only | `PREFER_IN_CLOUD` | Done | Done | Done |
+| **Season Mode** | Hurricane, rainy season and power-outage checklists (up to 12 steps, high priority first) personalized from the inventory; check steps off or add them to Tasks | `PREFER_IN_CLOUD`, on-device fallback | Done | Done | Done |
+| **Remote Config** | `cloud_model_name` picks the cloud model; `cloud_enabled = false` switches every feature to on-device only | n/a | Done | Done | Done |
 
 Every AI result shows which model answered: **On-device** or **Cloud**.
 
@@ -73,6 +74,13 @@ Every AI result shows which model answered: **On-device** or **Cloud**.
 - **Tasks as a care graph:** your home in the center, items around it and each item's tasks connected to it, colored by status (overdue nodes pulse). Tap a node to highlight its connections and see its history on a timeline (scheduled, completed, snoozed), with actions. A list view keeps swipe right to complete, left to snooze, and an undo bar after every action.
 - **History:** every completion, snooze and removal is recorded on the device (Room `task_events`, with a migration from v1), so the app shows recent activity and what was done this month.
 - **Maintenance plan:** pick which suggested tasks to schedule before adding them.
+- **Repair or Replace?:** a button on every scan result and inventory item. The answer shows
+  which option wins, both cost ranges side by side, upgrades and a safety note.
+- **Season Mode:** one checklist per season with progress, priority labels and the inventory item
+  each step is about. A step added to Tasks is linked to that item in the care graph.
+- **Nothing is lost:** drafts, AI requests in progress, unsaved results, checklists and the open
+  tab are saved on the device. Leaving a screen or closing the app never loses work; a request
+  that was running resumes on the next launch.
 - **Settings:** saved on the device (DataStore on mobile, localStorage on the web). A debug panel
 (Settings → *Show AI debug panel*) logs the source and latency of each call.
 
@@ -99,7 +107,19 @@ Each feature picks its mode in shared code:
 - **Privacy Router:** `ONLY_ON_DEVICE`. If the on-device model is unavailable, the text is treated
   as sensitive unless the user explicitly overrides.
 - **Repair or Replace, Season Mode:** `PREFER_IN_CLOUD`. Text only, sent after the Privacy Router
-  check and the user's consent.
+  check and the user's consent. Repair or Replace sends a one-line description of the problem
+  (never the photo); Season Mode sends item names, categories and ages only. If the user keeps
+  the text on the device, the request runs `ONLY_ON_DEVICE` when an on-device model is available.
+
+**Remote Config** (template in [`remoteconfig.template.json`](remoteconfig.template.json),
+deployed with `firebase deploy --only remoteconfig`):
+
+| Key | Default | Effect |
+|---|---|---|
+| `cloud_model_name` | `gemini-3.5-flash-lite` | Cloud model for every platform, sent with each request |
+| `cloud_enabled` | `true` | `false` forces `ONLY_ON_DEVICE` everywhere, like the user's *On-device only* setting |
+
+The defaults are built in, so the apps work offline and before the first fetch.
 
 On-device constraints are designed in: single-turn requests only, short system instructions,
 small flat schemas, and capped arrays (max 5 steps, 6 plan tasks, 12 checklist items). Android
@@ -206,7 +226,8 @@ web/                   React + Vite + TypeScript + Tailwind app (Firebase Hostin
   src/pages/           Onboarding, Scan, My Home, Tasks, Seasons, Settings
 prompts/               prompts.json (templates, limits, JSON shapes) and schemas.json
                        (JSON Schemas): the single source of truth for every platform
-firebase.json          Hosting configuration (serves web/dist)
+firebase.json          Hosting (serves web/dist) and Remote Config deploy configuration
+remoteconfig.template.json  Remote Config parameters (cloud model name, cloud kill switch)
 ```
 
 ### One set of prompts for every platform
@@ -354,6 +375,9 @@ scan, which is how the images in this README were produced:
 ```bash
 xcrun simctl launch booted com.remeodev.homecareapp -hcScreenshot -hcTab TASKS
 xcrun simctl launch booted com.remeodev.homecareapp -hcScreenshot -hcTab SCAN -hcScanText "The AC unit drips water and smells musty"
+# Season Mode and Repair or Replace on the on-device model:
+xcrun simctl launch booted com.remeodev.homecareapp -hcScreenshot -hcOnDeviceOnly -hcTab SEASONS -hcSeason HURRICANE
+xcrun simctl launch booted com.remeodev.homecareapp -hcScreenshot -hcOnDeviceOnly -hcTab HOME -hcRepair
 ```
 
 **Offline test:** turn on airplane mode on a device with an on-device model. Scan, Inventory,
@@ -363,13 +387,18 @@ Tasks and the Privacy Router keep working; cloud-only features say why they're u
 
 1. Open the web app at [homecare-apps1.web.app](https://homecare-apps1.web.app) in desktop Chrome. It works without the flag, using the
    cloud fallback.
-2. In **My Home**, tap **Load demo home** to get an AC unit, fridge, water heater, inverter and
+2. In **My Home**, tap **Load sample home** to get an AC unit, fridge, water heater, inverter and
    batteries, water tank and roof, with realistic due dates.
 3. In **Scan**, describe a problem (for example *"AC drips water and smells musty"*) or pick a
    photo. Watch the **On-device / Cloud** label on the result.
 4. Try a description that includes an address. The Privacy Router flags it and offers a redacted
    version before anything is sent.
-5. Turn on **Settings → Show AI debug panel** to see the source and latency of each call.
+5. On a scan result or an item in **My Home**, tap **Repair or replace?** to compare costs and
+   see upgrade ideas. Only a one-line text description is used, after your consent.
+6. In **Seasons**, pick *Hurricane*, *Rainy season* or *Power outage* and tap **Create checklist**.
+   Check steps off, or add one to Tasks and find it in the care graph.
+7. Close the tab in the middle of a request and open the app again: it continues where it left off.
+8. Turn on **Settings → Show AI debug panel** to see the source and latency of each call.
 
 ## Known limitations
 

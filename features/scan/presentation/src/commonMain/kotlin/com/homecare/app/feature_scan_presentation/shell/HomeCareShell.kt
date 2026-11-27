@@ -44,6 +44,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.homecare.app.feature_scan_presentation.session.AppLifecycle
 import com.homecare.app.feature_scan_presentation.session.TabMemory
+import com.homecare.app.feature_scan_presentation.repair.RepairDialogHost
+import com.homecare.app.feature_scan_presentation.repair.RepairSession
+import com.homecare.app.feature_scan_presentation.seasons.SeasonSession
+import com.homecare.app.feature_scan_domain.model.RepairSubject
+import com.homecare.app.feature_scan_domain.model.Season
+import com.homecare.app.feature_scan_domain.scheduling.TaskScheduler
+import com.homecare.app.feature_scan_domain.settings.InferencePreference
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import com.homecare.app.feature_scan_domain.logics.HomeLogics
 import androidx.compose.material3.MaterialTheme
@@ -98,13 +106,32 @@ enum class HomeCareTab(
  * Android tabs are text only; the iOS tab bar uses SF Symbols, as native tab bars do.
  */
 @Composable
-fun HomeCareShell(settingsStore: SettingsStore = koinInject(), homeLogics: HomeLogics = koinInject()) {
+fun HomeCareShell(
+    settingsStore: SettingsStore = koinInject(),
+    homeLogics: HomeLogics = koinInject(),
+    seasons: SeasonSession = koinInject(),
+    repair: RepairSession = koinInject(),
+) {
     val loaded by settingsStore.loaded.collectAsState()
     val settings by settingsStore.settings.collectAsState()
     LaunchedEffect(loaded) {
         if (loaded && ScreenshotMode.enabled) {
-            settingsStore.update { it.copy(onboarded = !ScreenshotMode.showOnboarding) }
+            settingsStore.update {
+                it.copy(
+                    onboarded = !ScreenshotMode.showOnboarding,
+                    inference = if (ScreenshotMode.flag("-hcOnDeviceOnly")) InferencePreference.ON_DEVICE_ONLY else it.inference,
+                )
+            }
             homeLogics.loadDemoHome()
+            ScreenshotMode.value("-hcSeason")?.let { name ->
+                Season.entries.firstOrNull { it.name == name }?.let { season ->
+                    seasons.select(season)
+                    if (seasons.state.value.checklists[season] == null) seasons.generate(season)
+                }
+            }
+            if (ScreenshotMode.flag("-hcRepair")) {
+                homeLogics.items.first().firstOrNull()?.let { repair.open(RepairSubject.from(it, TaskScheduler.today().year)) }
+            }
         }
     }
     AnimatedContent(
@@ -250,4 +277,6 @@ private fun MainTabs() {
             }
         }
     }
+    // "Repair or replace?" can be opened from Scan and My Home; it stays above any tab.
+    RepairDialogHost()
 }

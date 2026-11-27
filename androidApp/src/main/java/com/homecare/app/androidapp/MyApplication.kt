@@ -39,7 +39,7 @@ class MyApplication : Application() {
                 androidContext(this@MyApplication)
                 // Platform AI engine (Firebase AI Logic hybrid: Gemini Nano + Gemini cloud).
                 modules(module {
-                    single<AiEngine> { AndroidAiEngine(cloudModelName = { AndroidAiEngine.DEFAULT_CLOUD_MODEL }) }
+                    single<AiEngine> { AndroidAiEngine() }
                 })
             }
         )

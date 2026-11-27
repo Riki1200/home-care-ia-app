@@ -42,6 +42,8 @@ class AiRequest(
     val image: ByteArray? = null,
     val mode: AiMode,
     val temperature: Float,
+    /** Cloud model for the cloud side of hybrid inference (from [AiConfig]). */
+    val cloudModel: String = AiConfig.DEFAULT_CLOUD_MODEL,
 )
 
 enum class OnDeviceStatus { AVAILABLE, DOWNLOADABLE, DOWNLOADING, UNAVAILABLE }

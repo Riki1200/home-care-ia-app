@@ -1,7 +1,8 @@
 import { AiError, type AiEngine, type AiImage, type AiMode, type AiRequest, type AiResult } from "../ai/types";
 import {
-  ACTIONS, CATEGORIES, CONDITIONS, REASONS, SEVERITIES, wireOf,
-  type Diagnosis, type DebugEntry, type HomeItem, type LabelReading, type PlannedTask, type PrivacyVerdict, type Settings,
+  ACTIONS, CATEGORIES, CONDITIONS, PRIORITIES, REASONS, RECOMMENDATIONS, SEASON_INFO, SEVERITIES, wireOf,
+  type ChecklistItem, type Diagnosis, type DebugEntry, type HomeItem, type LabelReading, type PlannedTask, type PrivacyVerdict,
+  type RepairAdvice, type RepairSubject, type Season, type Settings,
 } from "./models";
 import { Prompts } from "./prompts";
 
@@ -20,14 +21,25 @@ function parseJson(raw: string): Json {
   return value as Json;
 }
 
+/** Server-side switches (Firebase Remote Config on the web; see firebase/remoteConfig.ts). */
+export interface AiConfig {
+  /** Kill switch: false makes every feature run on-device only. */
+  cloudEnabled: () => boolean;
+}
+
 /** Validates JSON, retries once with "Return valid JSON only.", logs source + latency. */
 export class StructuredAi {
-  constructor(private engine: AiEngine, private log: (e: Omit<DebugEntry, "at">) => void) {}
+  constructor(
+    private engine: AiEngine,
+    private log: (e: Omit<DebugEntry, "at">) => void,
+    private config: AiConfig = { cloudEnabled: () => true },
+  ) {}
 
   async run<T>(feature: string, request: AiRequest, parse: (raw: Json) => T | null): Promise<AiResult<T>> {
     let lastError: unknown = new AiError("FAILURE", "Unknown error");
     for (const attempt of [0, 1]) {
-      const req = attempt === 0 ? request : { ...request, prompt: Prompts.withStrictJson(request.prompt) };
+      const base: AiRequest = this.config.cloudEnabled() ? request : { ...request, mode: "ONLY_ON_DEVICE" };
+      const req = attempt === 0 ? base : { ...base, prompt: Prompts.withStrictJson(base.prompt) };
       let raw: AiResult<string>;
       try {
         raw = await this.engine.generate(req);
@@ -109,8 +121,93 @@ export function parsePrivacy(original: string, o: Json): PrivacyVerdict {
   };
 }
 
+export function parseRepair(o: Json): RepairAdvice | null {
+  const reasoning = clean(o.reasoning);
+  if (!reasoning) return null;
+  return {
+    recommendation: wireOf(RECOMMENDATIONS, o.recommendation, "monitor"),
+    repairCostRange: clean(pick(o, "repair_cost_range", "repairCostRange")) ?? "Not estimated",
+    replaceCostRange: clean(pick(o, "replace_cost_range", "replaceCostRange")) ?? "Not estimated",
+    reasoning,
+    upgrades: (Array.isArray(o.upgrades) ? o.upgrades : [])
+      .map((u: Json) => ({ title: clean(u.title) ?? "", benefit: str(u.benefit) }))
+      .filter((u) => u.title)
+      .slice(0, Prompts.MAX_UPGRADES),
+    safety: clean(o.safety) ?? "",
+  };
+}
+
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
+
+export function parseChecklist(o: Json): ChecklistItem[] | null {
+  const seen = new Set<string>();
+  const items = (Array.isArray(o.checklist) ? o.checklist : [])
+    .map((c: Json) => ({
+      title: clean(c.title) ?? "",
+      priority: wireOf(PRIORITIES, c.priority, "medium"),
+      itemRef: clean(pick(c, "item_ref", "itemRef")),
+    }))
+    .filter((c) => c.title && !seen.has(c.title.toLowerCase()) && seen.add(c.title.toLowerCase()))
+    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
+    .slice(0, Prompts.MAX_CHECKLIST);
+  return items.length ? items : null;
+}
+
+const ageOf = (item: HomeItem, year: number) => (item.manufactureYear ? Math.max(0, year - item.manufactureYear) : null);
+
+/** Short, non-identifying inventory description for Season Mode: names and categories only. */
+export function inventorySummary(items: HomeItem[], year = new Date().getFullYear()): string {
+  if (!items.length) return "no items recorded yet";
+  return items.slice(0, 20).map((i) => {
+    const age = ageOf(i, year);
+    return `${i.name} (${[i.category, age !== null ? `${age} years old` : null].filter(Boolean).join(", ")})`;
+  }).join("; ");
+}
+
+export const repairSubject = {
+  fromDiagnosis: (d: Diagnosis): RepairSubject => ({
+    title: d.item.charAt(0).toUpperCase() + d.item.slice(1),
+    text: [d.item, `category ${d.category}`, `condition ${d.condition}`, `severity ${d.severity}`, `suggested action ${d.action}`, d.summary.trim()]
+      .filter(Boolean).join("; "),
+  }),
+  fromItem: (i: HomeItem, year = new Date().getFullYear()): RepairSubject => {
+    const age = ageOf(i, year);
+    return {
+      title: i.name,
+      text: [i.name, `category ${i.category}`, age !== null ? `${age} years old` : null, `last condition ${i.lastCondition}`, i.powerInfo ? `power ${i.powerInfo}` : null]
+        .filter(Boolean).join("; "),
+    };
+  },
+};
+
 export class HomeCareAi {
-  constructor(private ai: StructuredAi, private engine: AiEngine) {}
+  constructor(private ai: StructuredAi, private engine: AiEngine, private config: AiConfig = { cloudEnabled: () => true }) {}
+
+  /** 5.5 Repair or Replace? PREFER_IN_CLOUD, text only; without consent it runs on-device only. */
+  repairOrReplace(text: string, currency: string, lang: string, cloud: boolean) {
+    return this.ai.run("repair", {
+      task: "REPAIR_OR_REPLACE",
+      system: Prompts.repairSystem(currency),
+      prompt: Prompts.repairUser(text.trim(), Prompts.languageName(lang)),
+      mode: cloud ? "PREFER_IN_CLOUD" : "ONLY_ON_DEVICE",
+      temperature: Prompts.TEMPERATURE_SUGGESTIONS,
+    }, parseRepair);
+  }
+
+  /** 5.6 Season Mode. PREFER_IN_CLOUD, falls back to on-device; without consent on-device only. */
+  seasonChecklist(season: Season, inventory: string, lang: string, cloud: boolean) {
+    return this.ai.run("season", {
+      task: "SEASON",
+      system: Prompts.seasonSystem(SEASON_INFO[season].wire, inventory),
+      prompt: Prompts.seasonUser(Prompts.languageName(lang)),
+      mode: cloud ? "PREFER_IN_CLOUD" : "ONLY_ON_DEVICE",
+      temperature: Prompts.TEMPERATURE_SUGGESTIONS,
+    }, parseChecklist);
+  }
+
+  async onDeviceAvailable() {
+    return (await this.engine.onDeviceStatus()) === "AVAILABLE";
+  }
 
   diagnose(a: { image?: AiImage; note: string; lang: string; allowPhotoToCloud: boolean; textCloudConsent: boolean }) {
     return this.ai.run("scan", {
@@ -166,7 +263,8 @@ export class HomeCareAi {
   /** CloudGate: decides whether a TEXT request may use the cloud (photos never come here). */
   async decide(text: string, settings: Settings, preferCloud = false): Promise<GateDecision> {
     const onDevice = (await this.engine.onDeviceStatus()) === "AVAILABLE";
-    if (settings.inference === "ON_DEVICE_ONLY") return onDevice ? { kind: "onDevice" } : { kind: "blocked" };
+    // The Remote Config kill switch behaves like the user's "On-device only" setting.
+    if (settings.inference === "ON_DEVICE_ONLY" || !this.config.cloudEnabled()) return onDevice ? { kind: "onDevice" } : { kind: "blocked" };
     if (onDevice && !preferCloud) return { kind: "onDevice" };
     const verdict = await this.checkPrivacy(text);
     return settings.inference === "CLOUD_ALLOWED" && verdict.kind === "safe"

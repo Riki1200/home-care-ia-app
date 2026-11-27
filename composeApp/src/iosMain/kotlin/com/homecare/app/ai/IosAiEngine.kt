@@ -48,6 +48,7 @@ class IosAiEngine(private val bridge: IosAiBridge) : AiEngine {
                     image = request.image?.toNSData(),
                     mode = request.mode.name,
                     temperature = request.temperature,
+                    cloudModel = request.cloudModel,
                 ),
             ) { if (cont.isActive) cont.resume(it) }
         }

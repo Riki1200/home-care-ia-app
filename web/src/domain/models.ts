@@ -95,3 +95,43 @@ export interface TaskEvent {
   date: string;
   title: string;
 }
+
+// ---- Repair or Replace? (cloud preferred, text only) ------------------------------------------
+
+export const RECOMMENDATIONS = ["repair", "replace", "monitor"] as const;
+export type RepairRecommendation = (typeof RECOMMENDATIONS)[number];
+
+export interface RepairAdvice {
+  recommendation: RepairRecommendation;
+  repairCostRange: string;
+  replaceCostRange: string;
+  reasoning: string;
+  upgrades: { title: string; benefit: string }[];
+  safety: string;
+}
+
+/** What the advice is about. `text` is the only thing that may leave the device (never a photo). */
+export interface RepairSubject {
+  title: string;
+  text: string;
+}
+
+// ---- Season Mode (cloud preferred, falls back to on-device) -----------------------------------
+
+export const SEASONS = ["HURRICANE", "RAINY", "POWER_OUTAGE"] as const;
+export type Season = (typeof SEASONS)[number];
+export const SEASON_INFO: Record<Season, { wire: string; title: string; blurb: string }> = {
+  HURRICANE: { wire: "hurricane season", title: "Hurricane", blurb: "Secure the house, store water and protect power before a storm." },
+  RAINY: { wire: "rainy season", title: "Rainy season", blurb: "Keep water out: roof, gutters, drains and damp-prone areas." },
+  POWER_OUTAGE: { wire: "long power outages", title: "Power outage", blurb: "Backup power, food safety and appliances during blackouts." },
+};
+
+export const PRIORITIES = ["high", "medium", "low"] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+export interface ChecklistItem {
+  title: string;
+  priority: Priority;
+  /** Name of the inventory item this step is about, if any. */
+  itemRef: string | null;
+}

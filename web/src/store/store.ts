@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { DUE_OFFSETS, demoHome } from "../domain/demoHome";
-import type { CareTask, DebugEntry, Diagnosis, HomeItem, LabelReading, PlannedTask, Settings, TaskEvent, TaskEventType } from "../domain/models";
+import { SEASON_INFO, type CareTask, type ChecklistItem, type DebugEntry, type Diagnosis, type HomeItem, type LabelReading, type PlannedTask, type Season, type Settings, type TaskEvent, type TaskEventType } from "../domain/models";
 import { TaskScheduler, addDays, today } from "../domain/scheduler";
 
 /** Local-first store: inventory, tasks and settings stay in this browser. Draft photos live only in the session store (store/session.ts) until a scan is finished. */
@@ -108,6 +108,22 @@ export const store = {
     const task: CareTask = {
       id: id(), itemId: null, title: `${verb} ${d.item.charAt(0).toLowerCase()}${d.item.slice(1)}`,
       intervalDays: 0, diy: d.diy, why: d.summary, nextDue: TaskScheduler.firstDue(today(), 0, d.urgencyDays),
+      lastDone: null, completed: false,
+    };
+    set({ tasks: [...state.tasks, task], events: sortEvents([event(task, "CREATED", today()), ...state.events]) });
+  },
+  /** One-time task from a Season Mode step, due by priority and linked to the item it mentions. */
+  addChecklistTask: (step: ChecklistItem, season: Season) => {
+    const ref = step.itemRef?.trim().toLowerCase() ?? "";
+    const words = (n: string) => n.toLowerCase().split(/[\s()+]+/).filter((w) => w.length > 3);
+    const item = !ref ? undefined
+      : state.items.find((i) => i.name.toLowerCase() === ref)
+        ?? state.items.find((i) => i.name.toLowerCase().includes(ref) || ref.includes(i.name.toLowerCase()))
+        ?? state.items.find((i) => words(i.name).some((w) => ref.includes(w)));
+    const task: CareTask = {
+      id: id(), itemId: item?.id ?? null, title: step.title, intervalDays: 0, diy: true,
+      why: `${SEASON_INFO[season].title} preparation`,
+      nextDue: TaskScheduler.firstDue(today(), 0, { high: 3, medium: 7, low: 14 }[step.priority]),
       lastDone: null, completed: false,
     };
     set({ tasks: [...state.tasks, task], events: sortEvents([event(task, "CREATED", today()), ...state.events]) });

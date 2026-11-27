@@ -2,6 +2,7 @@ import { useState } from "react";
 import { fileToAiImage } from "../ai/webAiEngine";
 import type { Condition, LabelReading } from "../domain/models";
 import { TaskScheduler } from "../domain/scheduler";
+import { repairSubject } from "../domain/logics";
 import { sessions, useSession } from "../store/session";
 import { store, useStore } from "../store/store";
 import { Banner, Button, categoryLabel, Chip, ConsentDialog, EmptyState, KEPT_ON_DEVICE, Modal, PageTitle, Section, SourceLabel, type Tone } from "../ui/components";
@@ -42,9 +43,12 @@ export function HomePage() {
                 <Chip tone={CONDITION_TONE[item.lastCondition]}>{item.lastCondition.charAt(0).toUpperCase() + item.lastCondition.slice(1)}</Chip>
               </div>
               <div className="flex justify-between">
-                <Button variant="quiet" disabled={planning === item.id} onClick={() => home.generatePlan(item.id)}>
-                  {planning === item.id ? "Planning" : "Maintenance plan"}
-                </Button>
+                <span className="flex flex-wrap">
+                  <Button variant="quiet" disabled={planning === item.id} onClick={() => home.generatePlan(item.id)}>
+                    {planning === item.id ? "Planning" : "Care plan"}
+                  </Button>
+                  <Button variant="quiet" onClick={() => sessions.repair.open(repairSubject.fromItem(item))}>Repair or replace?</Button>
+                </span>
                 <Button variant="danger" onClick={() => store.deleteItem(item.id)}>Remove</Button>
               </div>
             </div>

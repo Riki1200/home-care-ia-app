@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,9 @@ import com.homecare.app.feature_scan_presentation.components.Tone
 import com.homecare.app.feature_scan_presentation.components.label
 import com.homecare.app.feature_scan_presentation.picker.rememberImagePicker
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.compose.koinInject
+import com.homecare.app.feature_scan_presentation.repair.RepairSession
+import com.homecare.app.feature_scan_domain.model.RepairSubject
 
 /**
  * @param addItemRequests incremented by the navigation bar's "Add" button.
@@ -68,6 +72,7 @@ fun MyHomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
     val currentYear = remember { TaskScheduler.today().year }
+    val repair = koinInject<RepairSession>()
 
     LaunchedEffect(addItemRequests) { if (addItemRequests > 0) onAction(MyHomeAction.OpenAdd) }
 
@@ -108,6 +113,7 @@ fun MyHomeScreen(
                         currentYear = currentYear,
                         planning = state.busyItemId == item.id,
                         onPlan = { onAction(MyHomeAction.GeneratePlan(item)) },
+                        onRepair = { repair.open(RepairSubject.from(item, currentYear)) },
                         onDelete = { onAction(MyHomeAction.DeleteItem(item.id)) },
                     )
                 }
@@ -128,7 +134,14 @@ fun MyHomeScreen(
 }
 
 @Composable
-private fun ItemRow(item: HomeItem, currentYear: Int, planning: Boolean, onPlan: () -> Unit, onDelete: () -> Unit) {
+private fun ItemRow(
+    item: HomeItem,
+    currentYear: Int,
+    planning: Boolean,
+    onPlan: () -> Unit,
+    onRepair: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -145,10 +158,11 @@ private fun ItemRow(item: HomeItem, currentYear: Int, planning: Boolean, onPlan:
             Spacer(Modifier.width(8.dp))
             StatusChip(item.lastCondition.wire.replaceFirstChar { it.uppercase() }, item.lastCondition.tone())
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            QuietButton(if (planning) "Planning" else "Maintenance plan", onPlan, enabled = !planning)
+        // Wraps on narrow screens instead of cutting off the last action.
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+            QuietButton(if (planning) "Planning" else "Care plan", onPlan, enabled = !planning)
             if (planning) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.weight(1f))
+            QuietButton("Repair or replace?", onRepair)
             QuietButton("Remove", onDelete, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

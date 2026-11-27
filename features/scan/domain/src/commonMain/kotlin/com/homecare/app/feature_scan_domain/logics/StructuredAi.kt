@@ -1,6 +1,8 @@
 package com.homecare.app.feature_scan_domain.logics
 
+import com.homecare.app.feature_scan_domain.ai.AiConfig
 import com.homecare.app.feature_scan_domain.ai.AiEngine
+import com.homecare.app.feature_scan_domain.ai.AiMode
 import com.homecare.app.feature_scan_domain.ai.AiError
 import com.homecare.app.feature_scan_domain.ai.AiRequest
 import com.homecare.app.feature_scan_domain.debug.AiDebugEntry
@@ -17,6 +19,7 @@ import kotlinx.serialization.json.Json
 class StructuredAi(
     private val engine: AiEngine,
     private val debugLog: AiDebugLog,
+    private val config: AiConfig,
 ) {
     suspend fun <T : Any> run(
         feature: String,
@@ -25,13 +28,15 @@ class StructuredAi(
     ): Result<AiResult<T>> {
         var lastError: Throwable = AiError.Failure("Unknown error")
         for (attempt in 0..1) {
-            val req = if (attempt == 0) request else AiRequest(
+            val req = AiRequest(
                 task = request.task,
                 system = request.system,
-                prompt = Prompts.withStrictJson(request.prompt, strict = true),
+                prompt = Prompts.withStrictJson(request.prompt, strict = attempt > 0),
                 image = request.image,
-                mode = request.mode,
+                // Remote Config kill switch: nothing goes to the cloud.
+                mode = if (config.cloudEnabled) request.mode else AiMode.ONLY_ON_DEVICE,
                 temperature = request.temperature,
+                cloudModel = config.cloudModelName,
             )
             val raw = try {
                 engine.generate(req)

@@ -63,6 +63,10 @@ import com.homecare.app.feature_scan_presentation.picker.rememberImagePicker
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.koin.compose.viewmodel.koinViewModel
+import com.homecare.app.feature_scan_domain.model.Diagnosis
+import com.homecare.app.feature_scan_domain.model.RepairSubject
+import com.homecare.app.feature_scan_presentation.repair.RepairSession
+import org.koin.compose.koinInject
 
 const val PRIVACY_PROMISE =
     "Photos of your home never leave your device. Only anonymous text descriptions go to the cloud, and only if you allow it."
@@ -76,11 +80,17 @@ fun ScanScreen(contentPadding: PaddingValues = PaddingValues(), viewModel: ScanV
             viewModel.onAction(ScanAction.Analyze)
         }
     }
-    ScanContent(state, viewModel::onAction, contentPadding)
+    val repair = koinInject<RepairSession>()
+    ScanContent(state, viewModel::onAction, contentPadding, onRepair = { repair.open(RepairSubject.from(it)) })
 }
 
 @Composable
-private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, contentPadding: PaddingValues) {
+private fun ScanContent(
+    state: ScanState,
+    onAction: (ScanAction) -> Unit,
+    contentPadding: PaddingValues,
+    onRepair: (Diagnosis) -> Unit = {},
+) {
     val picker = rememberImagePicker { onAction(ScanAction.PhotoPicked(it)) }
     val scroll = rememberScrollState()
     val haptics = LocalHapticFeedback.current
@@ -193,6 +203,8 @@ private fun ScanContent(state: ScanState, onAction: (ScanAction) -> Unit, conten
                         modifier = Modifier.weight(1f),
                     )
                 }
+                // Cloud preferred, text only: the photo never leaves the device.
+                PrimaryButton(text = "Repair or replace?", onClick = { onRepair(result.value) }, modifier = Modifier.fillMaxWidth())
                 QuietButton("New scan", { onAction(ScanAction.StartOver) })
             }
           }

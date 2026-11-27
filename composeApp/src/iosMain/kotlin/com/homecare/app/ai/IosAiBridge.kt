@@ -26,6 +26,8 @@ class IosAiRequest(
     /** PREFER_ON_DEVICE, ONLY_ON_DEVICE, PREFER_IN_CLOUD or ONLY_IN_CLOUD. */
     val mode: String,
     val temperature: Float,
+    /** Cloud model name for Firebase AI Logic (from Remote Config). */
+    val cloudModel: String,
 )
 
 class IosAiResponse(

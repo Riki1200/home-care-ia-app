@@ -8,6 +8,7 @@ import { TasksPage } from "./pages/TasksPage";
 import { sessions, useSession } from "./store/session";
 import { useStore } from "./store/store";
 import { Banner, useOnline } from "./ui/components";
+import { RepairDialog } from "./ui/RepairDialog";
 
 const TABS = [
   { id: "scan", label: "Scan", page: ScanPage },
@@ -49,6 +50,7 @@ export default function App() {
         )}
         <div key={tab} className="animate-rise"><Page /></div>
       </main>
+      <RepairDialog />
     </div>
   );
 }

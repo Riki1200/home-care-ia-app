@@ -1,6 +1,7 @@
 package com.homecare.app.feature_scan_domain
 
 import com.homecare.app.feature_scan_domain.ai.AiMode
+import com.homecare.app.feature_scan_domain.ai.StaticAiConfig
 import com.homecare.app.feature_scan_domain.ai.OnDeviceStatus
 import com.homecare.app.feature_scan_domain.debug.AiDebugLog
 import com.homecare.app.feature_scan_domain.logics.DiagnoseLogic
@@ -26,7 +27,7 @@ class LogicsTest {
         "action":"call_pro","urgencyDays":1,"diy":false,"steps":[],"safetyNote":"Water near wiring","summary":"x"}"""
 
     private fun ai(vararg responses: String, status: OnDeviceStatus = OnDeviceStatus.AVAILABLE) =
-        FakeAiEngine(responses.toMutableList(), status).let { it to StructuredAi(it, AiDebugLog()) }
+        FakeAiEngine(responses.toMutableList(), status).let { it to StructuredAi(it, AiDebugLog(), StaticAiConfig()) }
 
     @Test
     fun parsesSnakeAndCamelCaseDiagnosis() = runTest {

@@ -1,4 +1,5 @@
 import { fileToAiImage } from "../ai/webAiEngine";
+import { repairSubject } from "../domain/logics";
 import { sessions, useSession } from "../store/session";
 import { useStore } from "../store/store";
 import { Banner, Button, ConsentDialog, DebugPanel, DiagnosisCard, KEPT_ON_DEVICE, ModelStatus, PageTitle, PRIVACY_PROMISE, Section } from "../ui/components";
@@ -75,6 +76,8 @@ export function ScanPage() {
               {saved.item ? "Item saved" : "Save item"}
             </Button>
           </div>
+          {/* Cloud preferred, text only: the photo never leaves the device. */}
+          <Button className="w-full" onClick={() => sessions.repair.open(repairSubject.fromDiagnosis(result.value))}>Repair or replace?</Button>
           <Button variant="quiet" onClick={scan.startOver}>New scan</Button>
         </div>
       )}

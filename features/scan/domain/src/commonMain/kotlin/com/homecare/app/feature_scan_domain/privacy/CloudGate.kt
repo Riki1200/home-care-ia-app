@@ -1,5 +1,6 @@
 package com.homecare.app.feature_scan_domain.privacy
 
+import com.homecare.app.feature_scan_domain.ai.AiConfig
 import com.homecare.app.feature_scan_domain.ai.AiEngine
 import com.homecare.app.feature_scan_domain.ai.OnDeviceStatus
 import com.homecare.app.feature_scan_domain.model.PrivacyVerdict
@@ -28,6 +29,7 @@ class CloudGate(
     private val engine: AiEngine,
     private val router: PrivacyRouter,
     private val settings: SettingsStore,
+    private val config: AiConfig,
 ) {
     /**
      * @param preferCloud true for PREFER_IN_CLOUD features (Repair or Replace, Season Mode):
@@ -36,7 +38,8 @@ class CloudGate(
     suspend fun decide(text: String, preferCloud: Boolean = false): GateDecision {
         val onDevice = engine.onDeviceStatus() == OnDeviceStatus.AVAILABLE
         val pref = settings.current.inference
-        if (pref == InferencePreference.ON_DEVICE_ONLY) {
+        // The Remote Config kill switch behaves like the user's "On-device only" setting.
+        if (pref == InferencePreference.ON_DEVICE_ONLY || !config.cloudEnabled) {
             return if (onDevice) GateDecision.RunOnDevice else GateDecision.Blocked
         }
         if (onDevice && !preferCloud) return GateDecision.RunOnDevice

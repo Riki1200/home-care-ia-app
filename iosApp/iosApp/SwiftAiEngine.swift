@@ -13,16 +13,11 @@ import ComposeApp
 ///   uploaded on iOS, not even when "photos to cloud" is enabled.
 final class SwiftAiEngine: NSObject, IosAiBridge {
 
-    /// Default cloud model; overridable through Remote Config (later milestone).
+    /// Fallback cloud model. The shared code sends the Remote Config value with each request.
     static let defaultCloudModel = "gemini-3.5-flash-lite"
     private static let onDeviceModelVersion = "apple-foundation-models-system-language-model"
 
-    private let cloudModelName: String
     private lazy var ai = FirebaseAI.firebaseAI(backend: .googleAI())
-
-    init(cloudModelName: String = SwiftAiEngine.defaultCloudModel) {
-        self.cloudModelName = cloudModelName
-    }
 
     // MARK: - IosAiBridge
 
@@ -75,6 +70,7 @@ final class SwiftAiEngine: NSObject, IosAiBridge {
         #else
         let system: any LanguageModelProvider = .systemModel()
         #endif
+        let cloudModelName = request.cloudModel.isEmpty ? Self.defaultCloudModel : request.cloudModel
         let cloud: any LanguageModelProvider = .geminiModel(name: cloudModelName)
         let model: any LanguageModelProvider
         switch request.mode {

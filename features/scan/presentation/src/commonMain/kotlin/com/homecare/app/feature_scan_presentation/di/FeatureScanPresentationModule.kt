@@ -20,6 +20,8 @@ import com.homecare.app.feature_scan_presentation.home.MyHomeViewModel
 import com.homecare.app.feature_scan_presentation.scan.ScanSession
 import com.homecare.app.feature_scan_presentation.scan.ScanViewModel
 import com.homecare.app.feature_scan_presentation.session.TabMemory
+import com.homecare.app.feature_scan_presentation.repair.RepairSession
+import com.homecare.app.feature_scan_presentation.seasons.SeasonSession
 import com.homecare.app.feature_scan_presentation.tasks.TasksViewModel
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
@@ -30,6 +32,8 @@ val featureScanPresentationModule = module {
     singleOf(::ScanSession)
     singleOf(::HomeSession)
     singleOf(::TabMemory)
+    singleOf(::RepairSession)
+    singleOf(::SeasonSession)
     viewModelOf(::ScanViewModel)
     viewModelOf(::MyHomeViewModel)
     viewModelOf(::TasksViewModel)

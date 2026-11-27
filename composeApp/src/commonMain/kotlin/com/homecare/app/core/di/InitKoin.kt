@@ -31,6 +31,9 @@ import com.homecare.app.feature_purchases_domain.di.purchasesDomainModule
 import com.homecare.app.feature_purchases_presentation.di.purchasesPresentationModule
 import com.homecare.app.feature_remote_config_data.di.remoteConfigDataModule
 import com.homecare.app.feature_remote_config_domain.di.remoteConfigDomainModule
+import com.homecare.app.feature_remote_config_domain.RemoteConfigRepository
+import com.homecare.app.feature_scan_domain.ai.AiConfig
+import com.homecare.app.feature_scan_domain.ai.RemoteAiConfig
 import com.homecare.app.feature_scan_data.di.featureScanDataModule
 import com.homecare.app.feature_scan_domain.di.featureScanDomainModule
 import com.homecare.app.feature_scan_presentation.di.featureScanPresentationModule
@@ -76,12 +79,21 @@ private val kmpAppInitializerModule = module {
     singleOf(::KmpAppInitializer)
 }
 
+/** AI switches from Firebase Remote Config (cloud model name, cloud kill switch). */
+private val aiConfigModule = module {
+    single<AiConfig> {
+        val remoteConfig = get<RemoteConfigRepository>()
+        RemoteAiConfig { key -> remoteConfig.get(key) }
+    }
+}
+
 internal fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
         config?.invoke(this)
         modules(
             starterModules,
             kmpAppInitializerModule,
+            aiConfigModule,
             /* Add Modules Here */
             featureScanDataModule,
             featureScanDomainModule,

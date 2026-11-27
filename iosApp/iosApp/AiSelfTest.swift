@@ -20,7 +20,8 @@ enum AiSelfTest {
                 + "\"action\":\"monitor|clean|repair|replace|call_pro\",\"urgency_days\":int,\"steps\":[string],\"summary\":string}",
             image: nil,
             mode: "ONLY_ON_DEVICE",
-            temperature: 0.2
+            temperature: 0.2,
+            cloudModel: SwiftAiEngine.defaultCloudModel
         )
         engine.generate(request: request) { response in
             if let code = response.errorCode {

@@ -5,6 +5,8 @@ import com.homecare.app.feature_scan_domain.logics.DiagnoseLogic
 import com.homecare.app.feature_scan_domain.logics.GeneratePlanLogic
 import com.homecare.app.feature_scan_domain.logics.HomeLogics
 import com.homecare.app.feature_scan_domain.logics.ReadLabelLogic
+import com.homecare.app.feature_scan_domain.logics.RepairOrReplaceLogic
+import com.homecare.app.feature_scan_domain.logics.SeasonChecklistLogic
 import com.homecare.app.feature_scan_domain.logics.StructuredAi
 import com.homecare.app.feature_scan_domain.privacy.CloudGate
 import com.homecare.app.feature_scan_domain.privacy.PrivacyRouter
@@ -25,6 +27,8 @@ val featureScanDomainModule = module {
     factoryOf(::DiagnoseLogic)
     factoryOf(::ReadLabelLogic)
     factoryOf(::GeneratePlanLogic)
+    factoryOf(::RepairOrReplaceLogic)
+    factoryOf(::SeasonChecklistLogic)
     factoryOf(::PrivacyRouter)
     factoryOf(::HomeLogics)
 }

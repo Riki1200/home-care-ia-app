@@ -49,17 +49,15 @@ import kotlin.time.TimeSource
  * explicitly allowed photos to the cloud, so it can never silently fall back to the cloud.
  */
 @OptIn(PublicPreviewAPI::class)
-class AndroidAiEngine(
-    private val cloudModelName: () -> String,
-) : AiEngine {
+class AndroidAiEngine : AiEngine {
 
     private val ai by lazy { Firebase.ai(backend = GenerativeBackend.googleAI()) }
-    private val models = mutableMapOf<Pair<InferenceMode, String>, GenerativeModel>()
+    private val models = mutableMapOf<Triple<InferenceMode, String, Float>, GenerativeModel>()
 
-    private fun model(mode: InferenceMode, temperature: Float): GenerativeModel {
-        val name = cloudModelName()
+    /** One model per mode, cloud model name (from Remote Config) and temperature. */
+    private fun model(mode: InferenceMode, temperature: Float, name: String): GenerativeModel {
         return synchronized(models) {
-            models.getOrPut(mode to name) {
+            models.getOrPut(Triple(mode, name, temperature)) {
                 ai.generativeModel(
                     modelName = name,
                     generationConfig = generationConfig { this.temperature = temperature },
@@ -112,7 +110,7 @@ class AndroidAiEngine(
                 throw AiError.OnDeviceUnavailable()
             }
             val bitmap = request.image?.let { decodeScaled(it) }
-            val model = model(mode, request.temperature)
+            val model = model(mode, request.temperature, request.cloudModel)
             // Single-turn prompt; the system instruction is inlined so it also works on-device.
             val prompt = content {
                 bitmap?.let { image(it) }
@@ -206,8 +204,6 @@ class AndroidAiEngine(
     }
 
     companion object {
-        /** Default cloud model; overridable through Remote Config. */
-        const val DEFAULT_CLOUD_MODEL = "gemini-3.5-flash-lite"
         private const val ON_DEVICE_MAX_OUTPUT_TOKENS = 384
         private const val MAX_IMAGE_SIDE = 768
         private val json = Json { encodeDefaults = true }
